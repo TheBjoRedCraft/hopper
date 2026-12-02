@@ -1,0 +1,50 @@
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -12,6 +_,7 @@
+ import com.mojang.serialization.DynamicOps;
+ import com.mojang.serialization.MapCodec;
+ import com.mojang.serialization.codecs.RecordCodecBuilder;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.net.InetSocketAddress;
+ import java.util.Collection;
+ import java.util.HashSet;
+@@ -2039,7 +_,7 @@
+         @Nullable
+         final RespawnConfig respawnConfig
+     ) {
+-        final ServerLevel overworld = this.server.overworld();
++        final ServerLevel overworld = HopperInstanceManager.getFallbackLevel();
+     // Canvas end - region threading
+         // find and modify respawn block state
+         if (respawnWorld == null || respawnConfig == null || respawnWorld.canvas$unloadTicket.isPresent()) { // Canvas - region threading
+@@ -2186,10 +_,13 @@
+             this.setServerLevel(destination); // important that destination != null
+             // we can delay teleport until later, the player position is already set up at the target
+             this.setShiftKeyDown(false);
+-
+-            this.connection.send(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(
+-                destination.getRespawnData()
+-            ));
++            
++            if(destination.getRespawnData() != null) {
++              this.connection.send(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(
++                  destination.getRespawnData()
++              )); 
++            }
++            
+             this.connection.send(new ClientboundChangeDifficultyPacket(
+                 worlddata.getDifficulty(), worlddata.isDifficultyLocked()
+             ));
+@@ -3464,7 +_,11 @@
+         return this.respawnConfig;
+     }
+ 
+-    public void copyRespawnPosition(final ServerPlayer player) {
++  public void hopper$setRespawnConfig(@Nullable RespawnConfig respawnConfig) {
++    this.respawnConfig = respawnConfig;
++  }
++
++  public void copyRespawnPosition(final ServerPlayer player) {
+         this.setRespawnPosition(player.respawnConfig, false);
+     }
+ 

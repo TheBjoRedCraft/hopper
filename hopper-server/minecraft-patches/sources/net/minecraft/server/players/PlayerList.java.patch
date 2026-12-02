@@ -1,0 +1,25 @@
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -399,7 +_,7 @@
+         this.server.notificationManager().playerJoined(player);
+         playerConnection.resumeFlushing();
+         // Paper start - Configurable player collision; Add to collideRule team if needed
+-        final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
++        final net.minecraft.world.scores.Scoreboard scoreboard = player.level().getScoreboard();
+         final PlayerTeam collideRuleTeam = scoreboard.getPlayerTeam(this.collideRuleTeamName);
+         if (false && this.collideRuleTeamName != null && collideRuleTeam != null && player.getTeam() == null) { // Folia - region threading
+             scoreboard.addPlayerToTeam(player.getScoreboardName(), collideRuleTeam);
+@@ -1213,7 +_,12 @@
+         WorldBorder worldBorder = level.getWorldBorder();
+         player.connection.send(new ClientboundInitializeBorderPacket(worldBorder));
+         player.connection.send(level.clockManager().createFullSyncPacket(player)); // Paper - per-world time; per-player time
+-        player.connection.send(new ClientboundSetDefaultSpawnPositionPacket(level.getRespawnData()));
++      
++        if(level.getRespawnData() != null) {
++          player.connection.send(new ClientboundSetDefaultSpawnPositionPacket(level.getRespawnData()));
++        }
++      
++        
+         // Paper start - view distances
+         //player.connection.send(new ClientboundSetChunkCacheRadiusPacket(io.papermc.paper.FeatureHooks.getViewDistance(level))); // Paper - rewrite chunk system
+         //player.connection.send(new ClientboundSetSimulationDistancePacket(io.papermc.paper.FeatureHooks.getSimulationDistance(level))); // Paper - rewrite chunk system

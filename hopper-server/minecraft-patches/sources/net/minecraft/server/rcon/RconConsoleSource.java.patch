@@ -1,0 +1,24 @@
+--- a/net/minecraft/server/rcon/RconConsoleSource.java
++++ b/net/minecraft/server/rcon/RconConsoleSource.java
+@@ -1,7 +_,9 @@
+ package net.minecraft.server.rcon;
+ 
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import net.minecraft.commands.CommandSource;
+ import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.core.BlockPos;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerLevel;
+@@ -32,9 +_,9 @@
+     }
+ 
+     public CommandSourceStack createCommandSourceStack() {
+-        ServerLevel level = this.server.overworld();
++        ServerLevel level = HopperInstanceManager.getFallbackLevel();
+         return new CommandSourceStack(
+-            this, Vec3.atLowerCornerOf(level.getRespawnData().pos()), Vec2.ZERO, level, LevelBasedPermissionSet.OWNER, RCON_COMPONENT, this.server
++            this, Vec3.atLowerCornerOf(new BlockPos(0,0,0)), Vec2.ZERO, level, LevelBasedPermissionSet.OWNER, RCON_COMPONENT, this.server
+         );
+     }
+ 

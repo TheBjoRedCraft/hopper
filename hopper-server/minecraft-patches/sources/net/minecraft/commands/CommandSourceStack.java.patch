@@ -1,0 +1,95 @@
+--- a/net/minecraft/commands/CommandSourceStack.java
++++ b/net/minecraft/commands/CommandSourceStack.java
+@@ -53,7 +_,7 @@
+     public static final SimpleCommandExceptionType ERROR_NOT_ENTITY = new SimpleCommandExceptionType(Component.translatable("permissions.requires.entity"));
+     public final CommandSource source;
+     private final Vec3 worldPosition;
+-    private final ServerLevel level;
++    private final @Nullable ServerLevel level;
+     private final PermissionSet permissions;
+     private final CommandSourceStack.NamesProvider namesProvider;
+     private final MinecraftServer server;
+@@ -70,7 +_,7 @@
+         final CommandSource source,
+         final Vec3 position,
+         final Vec2 rotation,
+-        final ServerLevel level,
++        final @Nullable ServerLevel level,
+         final PermissionSet permissions,
+         final MinecraftServer server,
+         final Entity entity
+@@ -82,7 +_,7 @@
+         final CommandSource source,
+         final Vec3 position,
+         final Vec2 rotation,
+-        final ServerLevel level,
++        final @Nullable ServerLevel level,
+         final PermissionSet permissions,
+         final Component name,
+         final MinecraftServer server
+@@ -94,7 +_,7 @@
+         final CommandSource source,
+         final Vec3 position,
+         final Vec2 rotation,
+-        final ServerLevel level,
++        final @Nullable ServerLevel level,
+         final PermissionSet permissions,
+         final CommandSourceStack.NamesProvider namesProvider,
+         final MinecraftServer server,
+@@ -121,7 +_,7 @@
+         final CommandSource source,
+         final Vec3 position,
+         final Vec2 rotation,
+-        final ServerLevel level,
++        final @Nullable ServerLevel level,
+         final PermissionSet permissions,
+         final CommandSourceStack.NamesProvider namesProvider,
+         final MinecraftServer server,
+@@ -442,7 +_,7 @@
+         return this.worldPosition;
+     }
+ 
+-    public ServerLevel getLevel() {
++    public @Nullable ServerLevel getLevel() {
+         return this.level;
+     }
+ 
+@@ -538,17 +_,20 @@
+ 
+     private void broadcastToAdmins(final Component message) {
+         Component broadcast = Component.translatable("chat.type.admin", this.getDisplayName(), message).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+-        GameRules gameRules = this.level.getGameRules();
+-        if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
++        
++        if(this.level != null) {
++          GameRules gameRules = this.level.getGameRules();
++          if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
+             for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
+-                if (player.commandSource() != this.source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
+-                    player.sendSystemMessage(broadcast);
+-                }
++              if (player.commandSource() != this.source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
++                player.sendSystemMessage(broadcast);
++              }
+             }
+-        }
++          }
+ 
+-        if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!org.spigotmc.SpigotConfig.silentCommandBlocks || !(this.source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
++          if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!org.spigotmc.SpigotConfig.silentCommandBlocks || !(this.source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
+             this.server.sendSystemMessage(broadcast);
++          }
+         }
+     }
+ 
+@@ -624,6 +_,10 @@
+ 
+     @Override
+     public FeatureFlagSet enabledFeatures() {
++        if(this.level == null){
++          return FeatureFlagSet.of();
++        }
++        
+         return this.level.enabledFeatures();
+     }
+ 

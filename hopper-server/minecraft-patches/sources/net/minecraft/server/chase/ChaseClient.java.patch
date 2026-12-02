@@ -1,0 +1,19 @@
+--- a/net/minecraft/server/chase/ChaseClient.java
++++ b/net/minecraft/server/chase/ChaseClient.java
+@@ -1,6 +_,7 @@
+ package net.minecraft.server.chase;
+ 
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.io.BufferedReader;
+ import java.io.IOException;
+ import java.io.InputStreamReader;
+@@ -149,7 +_,7 @@
+                     List<ServerPlayer> players = this.server.getPlayerList().getPlayers();
+                     if (!players.isEmpty()) {
+                         ServerPlayer player = players.get(0);
+-                        ServerLevel level = this.server.overworld();
++                        ServerLevel level = HopperInstanceManager.getFallbackLevel();;
+                         CommandSourceStack commandSourceStack = new CommandSourceStack(
+                             player.commandSource(),
+                             Vec3.atLowerCornerOf(level.getRespawnData().pos()),

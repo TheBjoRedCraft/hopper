@@ -1,0 +1,21 @@
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -465,9 +_,15 @@
+         ExecutionContext<CommandSourceStack> currentContext = CURRENT_EXECUTION_CONTEXT.get();
+         boolean isTopContext = currentContext == null;
+         if (isTopContext) {
+-            GameRules gameRules = context.getLevel().getGameRules();
+-            int chainLimit = Math.max(1, gameRules.get(GameRules.MAX_COMMAND_SEQUENCE_LENGTH));
+-            int forkLimit = gameRules.get(GameRules.MAX_COMMAND_FORKS);
++            int chainLimit = 65536;
++            int forkLimit = 65536;
++            
++            if(context.getLevel() != null) {
++              GameRules gameRules = context.getLevel().getGameRules();
++              
++              chainLimit = Math.max(1, gameRules.get(GameRules.MAX_COMMAND_SEQUENCE_LENGTH));
++              forkLimit = gameRules.get(GameRules.MAX_COMMAND_FORKS);
++            }
+ 
+             try (ExecutionContext<CommandSourceStack> executionContext = new ExecutionContext<>(chainLimit, forkLimit)) {
+                 CURRENT_EXECUTION_CONTEXT.set(executionContext);

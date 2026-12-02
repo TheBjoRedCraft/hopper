@@ -1,0 +1,27 @@
+--- a/net/minecraft/world/clock/ServerClockManager.java
++++ b/net/minecraft/world/clock/ServerClockManager.java
+@@ -1,5 +_,6 @@
+ package net.minecraft.world.clock;
+ 
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+ import java.util.HashMap;
+ import java.util.Map;
+@@ -186,7 +_,7 @@
+     }
+ 
+     private long getGameTime() {
+-        return this.level != null ? this.level.getLevelData().getGameTime() : this.server.overworld().getLevelData().getGameTime(); // Paper - per-world time // Folia - region threading
++        return this.level != null ? this.level.getLevelData().getGameTime() : HopperInstanceManager.getFallbackLevel().getLevelData().getGameTime(); // Paper - per-world time // Folia - region threading
+     }
+ 
+     // Paper start - per-world time; per-player time
+@@ -213,7 +_,7 @@
+     }
+ 
+     private boolean advanceTime() {
+-        return this.level != null ? this.level.getGameRules().get(GameRules.ADVANCE_TIME) : this.server.getGlobalGameRules().get(GameRules.ADVANCE_TIME);
++        return this.level != null && this.level.getGameRules().get(GameRules.ADVANCE_TIME);
+     }
+     // Paper end - per-world time; per-player time
+ 

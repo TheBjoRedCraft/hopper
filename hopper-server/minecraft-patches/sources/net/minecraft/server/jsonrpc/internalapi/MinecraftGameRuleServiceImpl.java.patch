@@ -1,0 +1,27 @@
+--- a/net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java
++++ b/net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java
+@@ -1,5 +_,6 @@
+ package net.minecraft.server.jsonrpc.internalapi;
+ 
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.util.Objects;
+ import java.util.stream.Stream;
+ import net.minecraft.server.MinecraftServer;
+@@ -25,7 +_,7 @@
+     // Paper start - per-world game rules
+     public GameRules getGameRules() {
+         if (this.gameRules == null) {
+-            this.gameRules = this.server().overworld().getGameRules();
++            this.gameRules = HopperInstanceManager.getFallbackLevel().getGameRules();
+         }
+         return this.gameRules;
+     }
+@@ -42,7 +_,7 @@
+         GameRules gameRules = this.getGameRules(); // Paper - per-world game rules
+         T oldValue = gameRules.get(gameRule);
+         T newValue = update.value();
+-        gameRules.set(gameRule, newValue, this.server().overworld()); // Paper - per-world game rules - use overworld for vanilla protocol
++        gameRules.set(gameRule, newValue, HopperInstanceManager.getFallbackLevel()); // Paper - per-world game rules - use overworld for vanilla protocol
+         this.jsonrpcLogger
+             .log(clientInfo, "Game rule '{}' updated from '{}' to '{}'", gameRule.id(), gameRule.serialize(oldValue), gameRule.serialize(newValue));
+         return update;

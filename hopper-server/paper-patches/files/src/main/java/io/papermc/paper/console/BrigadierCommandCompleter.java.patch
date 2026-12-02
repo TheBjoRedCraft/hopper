@@ -1,0 +1,19 @@
+--- a/src/main/java/io/papermc/paper/console/BrigadierCommandCompleter.java
++++ b/src/main/java/io/papermc/paper/console/BrigadierCommandCompleter.java
+@@ -7,6 +_,7 @@
+ import com.mojang.brigadier.ParseResults;
+ import com.mojang.brigadier.StringReader;
+ import com.mojang.brigadier.suggestion.Suggestion;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import io.papermc.paper.adventure.PaperAdventure;
+ import java.util.Collections;
+ import java.util.List;
+@@ -36,7 +_,7 @@
+ 
+     public void complete(final @NonNull LineReader reader, final @NonNull ParsedLine line, final @NonNull List<Candidate> candidates, final @NonNull List<Completion> existing) {
+         //noinspection ConstantConditions
+-        if (this.server.overworld() == null) { // check if overworld is null, as worlds haven't been loaded yet
++        if ( HopperInstanceManager.getInstance().getInstances().isEmpty()) { // check if overworld is null, as worlds haven't been loaded yet
+             return;
+         } else if (!io.papermc.paper.configuration.GlobalConfiguration.get().console.enableBrigadierCompletions) {
+             this.addCandidates(candidates, Collections.emptyList(), existing, new ParseContext(line.line(), 0));

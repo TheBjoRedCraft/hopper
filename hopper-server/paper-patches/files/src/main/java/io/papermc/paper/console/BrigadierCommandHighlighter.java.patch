@@ -1,0 +1,19 @@
+--- a/src/main/java/io/papermc/paper/console/BrigadierCommandHighlighter.java
++++ b/src/main/java/io/papermc/paper/console/BrigadierCommandHighlighter.java
+@@ -5,6 +_,7 @@
+ import com.mojang.brigadier.StringReader;
+ import com.mojang.brigadier.context.ParsedCommandNode;
+ import com.mojang.brigadier.tree.LiteralCommandNode;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.util.function.Supplier;
+ import java.util.regex.Pattern;
+ import net.minecraft.commands.CommandSourceStack;
+@@ -29,7 +_,7 @@
+     @Override
+     public AttributedString highlight(final @NonNull LineReader reader, final @NonNull String buffer) {
+         //noinspection ConstantConditions
+-        if (this.server.overworld() == null) { // check if overworld is null, as worlds haven't been loaded yet
++        if ( HopperInstanceManager.getInstance().getInstances().isEmpty()) { // check if overworld is null, as worlds haven't been loaded yet
+             return new AttributedString(buffer, AttributedStyle.DEFAULT.foreground(AttributedStyle.RED));
+         }
+         final AttributedStringBuilder builder = new AttributedStringBuilder();

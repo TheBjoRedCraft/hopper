@@ -1,0 +1,28 @@
+--- a/net/minecraft/gametest/framework/GameTestServer.java
++++ b/net/minecraft/gametest/framework/GameTestServer.java
+@@ -6,6 +_,7 @@
+ import com.mojang.brigadier.StringReader;
+ import com.mojang.logging.LogUtils;
+ import com.mojang.serialization.Lifecycle;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.net.Proxy;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -187,7 +_,7 @@
+         });
+         this.initPostWorld();
+         Gizmos.withCollector(GizmoCollector.NOOP);
+-        this.loadLevel("blah");
++        //this.loadLevel("blah");
+         // Paper end
+         this.testBatches = this.evaluateTestsToRun(this);
+         LOGGER.info("Started game test server");
+@@ -258,7 +_,7 @@
+         if (true) throw new UnsupportedOperationException("Unsupported in region threading");
+         super.tickServer(startTime, scheduledEnd, targetBuffer, region);
+     // Folia end - region threading
+-        ServerLevel level = this.overworld();
++        ServerLevel level = HopperInstanceManager.getFallbackLevel();;
+         if (!this.haveTestsStarted()) {
+             this.startTests(level);
+         }

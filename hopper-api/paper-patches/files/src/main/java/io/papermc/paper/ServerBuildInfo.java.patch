@@ -1,0 +1,19 @@
+From e357aacd91389e06f7f9e21b8a17475e59a16602 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 14:37:42 +0100
+Subject: [PATCH] hopper paperApi File Patches
+
+
+diff --git a/src/main/java/io/papermc/paper/ServerBuildInfo.java b/src/main/java/io/papermc/paper/ServerBuildInfo.java
+index f669f12bdc434488e515562fc582567e6caf2b10..36effd5b5db47a970f846e089bcc02b736a37398 100644
+--- a/src/main/java/io/papermc/paper/ServerBuildInfo.java
++++ b/src/main/java/io/papermc/paper/ServerBuildInfo.java
+@@ -26,6 +26,8 @@ public interface ServerBuildInfo {
+      * The brand id for Canvas.
+      */
+     Key BRAND_CANVAS_ID = Key.key("canvasmc", "canvas");
++    
++    Key BRAND_HOPPER_ID = Key.key("hopper", "hopper");
+     // Canvas end - Rebrand
+ 
+     /**

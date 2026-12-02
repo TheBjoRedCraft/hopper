@@ -1,0 +1,19 @@
+--- a/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java
++++ b/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java
+@@ -2,6 +_,7 @@
+ 
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import io.papermc.paper.adventure.PaperAdventure;
+ import io.papermc.paper.util.StackWalkerUtil;
+ import java.net.InetSocketAddress;
+@@ -80,7 +_,7 @@
+         if (connection.savedPlayerForLegacyEvents != null) {
+             player = connection.savedPlayerForLegacyEvents;
+         } else {
+-            ServerPlayer serverPlayer = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
++            ServerPlayer serverPlayer = new ServerPlayer(server, HopperInstanceManager.getFallbackLevel(), profile, ClientInformation.createDefault());
+             connection.savedPlayerForLegacyEvents = serverPlayer;
+             player = serverPlayer;
+         }

@@ -1,0 +1,253 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -10,6 +_,7 @@
+ import com.mojang.jtracy.DiscontinuousFrame;
+ import com.mojang.jtracy.TracyClient;
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+ import java.io.File;
+@@ -174,6 +_,7 @@
+ import net.minecraft.world.level.storage.CommandStorage;
+ import net.minecraft.world.level.storage.DerivedLevelData;
+ import net.minecraft.world.level.storage.LevelData;
++import net.minecraft.world.level.storage.LevelData.RespawnData;
+ import net.minecraft.world.level.storage.LevelResource;
+ import net.minecraft.world.level.storage.LevelStorageSource;
+ import net.minecraft.world.level.storage.PlayerDataStorage;
+@@ -184,6 +_,7 @@
+ import net.minecraft.world.phys.Vec2;
+ import net.minecraft.world.phys.Vec3;
+ import net.minecraft.world.scores.ScoreboardSaveData;
++import org.bukkit.World;
+ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
+@@ -610,28 +_,6 @@
+         };
+     }
+ 
+-    protected void loadLevel(final String levelId) { // CraftBukkit
+-        boolean startedWorldLoadProfiling = !JvmProfiler.INSTANCE.isRunning()
+-            && SharedConstants.DEBUG_JFR_PROFILING_ENABLE_LEVEL_LOADING
+-            && JvmProfiler.INSTANCE.start(Environment.from(this));
+-        ProfiledDuration profiledDuration = JvmProfiler.INSTANCE.onWorldLoadedStarted();
+-        // Paper start - rework world loading process
+-        io.papermc.paper.world.PaperWorldLoader loader = io.papermc.paper.world.PaperWorldLoader.create(this, levelId);
+-        loader.loadInitialWorlds();
+-        // Paper end - rework world loading process
+-        if (profiledDuration != null) {
+-            profiledDuration.finish(true);
+-        }
+-
+-        if (startedWorldLoadProfiling) {
+-            try {
+-                JvmProfiler.INSTANCE.stop();
+-            } catch (Throwable t) {
+-                LOGGER.warn("Failed to stop JFR profiling", t);
+-            }
+-        }
+-    }
+-
+     // Paper start - rework world loading process
+     protected void initPostWorld() {
+         // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
+@@ -663,91 +_,6 @@
+     }
+ 
+     // Paper start - rework world loading process
+-    public void createLevel(
+-        LevelStem levelStem,
+-        io.papermc.paper.world.PaperWorldLoader.WorldLoadingInfoAndData loading,
+-        net.minecraft.world.level.storage.LevelDataAndDimensions.WorldDataAndGenSettings worldDataAndGenSettings
+-    ) {
+-        final WorldOptions worldOptions = worldDataAndGenSettings.genSettings().options();
+-        final ResourceKey<Level> dimensionKey = loading.info().dimensionKey();
+-        final SavedDataStorage savedDataStorage = new SavedDataStorage(this.storageSource.getDimensionPath(dimensionKey).resolve(LevelResource.DATA.id()), this.getFixerUpper(), this.registryAccess());
+-        savedDataStorage.set(WorldGenSettings.TYPE, new WorldGenSettings(worldDataAndGenSettings.genSettings().options(), worldDataAndGenSettings.genSettings().dimensions()));
+-        long seed = worldOptions.seed();
+-        long biomeZoomSeed = BiomeManager.obfuscateSeed(seed);
+-        List<CustomSpawner> overworldCustomSpawners = ImmutableList.of(
+-            new PhantomSpawner(), new PatrolSpawner(), new CatSpawner(), new VillageSiege(), new WanderingTraderSpawner(savedDataStorage) // Paper - save to world data
+-        );
+-        final org.bukkit.generator.ChunkGenerator chunkGenerator = this.server.getGenerator(loading.data().bukkitName());
+-        org.bukkit.generator.BiomeProvider biomeProvider = this.server.getBiomeProvider(loading.data().bukkitName());
+-        final org.bukkit.generator.WorldInfo worldInfo = new org.bukkit.craftbukkit.generator.CraftWorldInfo(
+-            loading.data().bukkitName(),
+-            org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(loading.info().dimensionKey().identifier()),
+-            worldDataAndGenSettings.genSettings().options().seed(),
+-            worldDataAndGenSettings.data().enabledFeatures(),
+-            loading.info().environment(),
+-            levelStem.type().value(),
+-            levelStem.generator(),
+-            this.registryAccess(),
+-            loading.data().uuid()
+-        );
+-        if (biomeProvider == null && chunkGenerator != null) {
+-            biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
+-        }
+-        ServerLevel serverLevel;
+-        if (loading.info().stemKey() == LevelStem.OVERWORLD) {
+-            serverLevel = new ServerLevel(
+-                this,
+-                this.executor,
+-                this.storageSource,
+-                worldDataAndGenSettings.genSettings(),
+-                dimensionKey,
+-                levelStem,
+-                worldDataAndGenSettings.data().isDebugWorld(),
+-                biomeZoomSeed,
+-                overworldCustomSpawners,
+-                true,
+-                loading.info().stemKey(),
+-                loading.info().environment(),
+-                chunkGenerator,
+-                biomeProvider,
+-                savedDataStorage,
+-                loading.data()
+-            );
+-            this.worldData = worldDataAndGenSettings.data();
+-            this.worldData.setGameType(((net.minecraft.server.dedicated.DedicatedServer) this).getProperties().gameMode.get()); // From DedicatedServer.init
+-        this.scoreboard.load(this.savedDataStorage.computeIfAbsent(ScoreboardSaveData.TYPE).getData());
+-        this.commandStorage = new CommandStorage(this.savedDataStorage);
+-        this.stopwatches = this.savedDataStorage.computeIfAbsent(Stopwatches.TYPE);
+-            this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
+-        } else {
+-            final List<CustomSpawner> spawners;
+-            if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.useDimensionTypeForCustomSpawners && levelStem.type().is(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD)) {
+-                spawners = overworldCustomSpawners;
+-            } else {
+-                spawners = Collections.emptyList();
+-            }
+-            serverLevel = new ServerLevel(
+-                this,
+-                this.executor,
+-                this.storageSource,
+-                worldDataAndGenSettings.genSettings(),
+-                dimensionKey,
+-                levelStem,
+-                this.worldData.isDebugWorld(),
+-                biomeZoomSeed,
+-                spawners,
+-                true,
+-                loading.info().stemKey(),
+-                loading.info().environment(),
+-                chunkGenerator,
+-                biomeProvider,
+-                savedDataStorage,
+-                loading.data()
+-            );
+-        }
+-        this.addLevel(serverLevel);
+-        this.initWorld(serverLevel, null);
+-    }
+     public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
+         final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
+         final WorldOptions worldOptions = overworld.worldGenSettings.options();
+@@ -1892,6 +_,12 @@
+     // Paper start - per world respawn data
+     public void updateEffectiveRespawnData() {
+         ServerLevel respawnLevel = this.findRespawnDimension();
++        
++        if(respawnLevel == null) {
++            this.effectiveRespawnData = RespawnData.DEFAULT;
++            return;
++        }
++        
+         LevelData.RespawnData respawnData = respawnLevel.serverLevelData.getRespawnData();
+         this.worldData.overworldData().setSpawn(respawnData); // Sync back to level.dat for Paper->Vanilla spawn integrity
+         // Paper end - per world respawn data
+@@ -1931,10 +_,6 @@
+         return this.getServerDirectory().resolve(name);
+     }
+ 
+-    public final ServerLevel overworld() {
+-        return this.levels.get(Level.OVERWORLD);
+-    }
+-
+     public @Nullable ServerLevel getLevel(final ResourceKey<Level> dimension) {
+         return this.levels.get(dimension);
+     }
+@@ -1962,6 +_,10 @@
+     public Iterable<ServerLevel> getAllLevels() {
+         return this.levels.values();
+     }
++  
++    public boolean hasLevels() {
++      return !this.levels.isEmpty();
++    }
+ 
+     @Override
+     public String getServerVersion() {
+@@ -1978,7 +_,7 @@
+     }
+ 
+     public String getServerModName() {
+-        return io.canvasmc.canvas.GlobalConfiguration.getInstance().serverModName; // Canvas - Use configurable server branding
++        return "Hopper";
+     }
+ 
+     public ServerClockManager clockManager() {
+@@ -2534,14 +_,14 @@
+     public CommandSourceStack createCommandSourceStack() {
+         ServerLevel level = this.findRespawnDimension();
+         return new CommandSourceStack(
+-            this, Vec3.atLowerCornerOf(this.getRespawnData().pos()), Vec2.ZERO, level, LevelBasedPermissionSet.OWNER, Component.literal("Server"), this
++            this, Vec3.atLowerCornerOf(new BlockPos(0, 0, 0)), Vec2.ZERO, level, LevelBasedPermissionSet.OWNER, Component.literal("Server"), this
+         );
+     }
+ 
+-    public ServerLevel findRespawnDimension() {
++    public @Nullable ServerLevel findRespawnDimension() {
+         ResourceKey<Level> respawnDimension = ((net.minecraft.world.level.storage.PrimaryLevelData) this.getWorldData().overworldData()).respawnDimension; // Paper - root cross-world respawn dimension selector
+         ServerLevel respawnLevel = this.getLevel(respawnDimension);
+-        return respawnLevel != null ? respawnLevel : this.overworld();
++        return respawnLevel != null ? respawnLevel : HopperInstanceManager.getFallbackLevel();
+     }
+ 
+     @io.papermc.paper.annotation.DoNotUse @Deprecated(forRemoval = true) // Paper - per world respawn data - set through Level
+@@ -2691,7 +_,6 @@
+                 level.getValue().saveDebugReport(levelPath);
+             }
+ 
+-            this.dumpGameRules(output.resolve("gamerules.txt"));
+             this.dumpClasspath(output.resolve("classpath.txt"));
+             this.dumpMiscStats(output.resolve("stats.txt"));
+             this.dumpThreads(output.resolve("threads.txt"));
+@@ -2711,23 +_,6 @@
+         }
+     }
+ 
+-    private void dumpGameRules(final Path path) throws IOException {
+-        try (Writer output = Files.newBufferedWriter(path)) {
+-            final List<String> entries = Lists.newArrayList();
+-            final GameRules gameRules = this.overworld().getGameRules(); // Paper - per-level GameRules
+-            gameRules.visitGameRuleTypes(new GameRuleTypeVisitor() {
+-                @Override
+-                public <T> void visit(final GameRule<T> gameRule) {
+-                    entries.add(String.format(Locale.ROOT, "%s=%s\n", gameRule.getIdentifier(), gameRules.getAsString(gameRule)));
+-                }
+-            });
+-
+-            for (String entry : entries) {
+-                output.write(entry);
+-            }
+-        }
+-    }
+-
+     private void dumpClasspath(final Path path) throws IOException {
+         try (Writer output = Files.newBufferedWriter(path)) {
+             String classpath = System.getProperty("java.class.path");
+@@ -2973,11 +_,6 @@
+         } else if (rule == GameRules.ADVANCE_TIME) {
+             level.players().forEach(player -> player.connection.send(level.clockManager().createFullSyncPacket(player))); // Paper - per-world time; per-player time
+         }
+-    }
+-
+-    @Deprecated
+-    public GameRules getGlobalGameRules() {
+-        return this.overworld().getGameRules();
+     }
+ 
+     public SavedDataStorage getDataStorage() {
