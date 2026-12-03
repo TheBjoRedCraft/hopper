@@ -39,7 +39,7 @@ public class HopperInstanceManager {
   
   public static @Nullable ServerLevel getFallbackLevel() {
     HopperInstanceData fallbackInstance = HopperInstanceManager.getInstance().getFallbackInstance();
-    if (fallbackInstance != null) {
+    if (fallbackInstance != null && fallbackInstance.getWorld() != null) {
       return ((CraftWorld) fallbackInstance.getWorld()).getHandle();
     }
     return null;
