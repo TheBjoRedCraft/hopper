@@ -16,10 +16,13 @@ object HopperTestCommand {
             Commands.literal("hoppertest")
             .executes { context ->
                 val name = "hopper-${UUID.randomUUID()}"
-                val world = Bukkit.createWorld(WorldCreator.name(name).type(WorldType.FLAT))
 
-                HopperInstanceManager.getInstance().createInstance(world, HopperInstanceType.PUBLIC, true, 1, true)
-                context.source.sender.sendMessage("Created hopper instance and world $name")
+                Bukkit.getGlobalRegionScheduler().run {
+                    val world = Bukkit.createWorld(WorldCreator.name(name).type(WorldType.FLAT))
+
+                    HopperInstanceManager.getInstance().createInstance(world, HopperInstanceType.PUBLIC, true, 1, true)
+                    context.source.sender.sendMessage("Created hopper instance and world $name")
+                }
                 1
             }
             .build())

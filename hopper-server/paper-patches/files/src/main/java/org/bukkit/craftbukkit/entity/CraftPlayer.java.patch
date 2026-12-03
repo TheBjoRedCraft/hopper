@@ -17,12 +17,3 @@
              ServerPlayer otherPlayer = (ServerPlayer) other;
              UUID original = null;
              if (uuidOverride != null) {
-@@ -2174,7 +_,7 @@
-     // Canvas end - region threading
-     @Override
-     public boolean canSee(Player player) {
--        return this.canSee((org.bukkit.entity.Entity) player);
-+        return this.canSee((org.bukkit.entity.Entity) player) && HopperInstanceManager.canSee(this, player);
-     }
- 
-     @Override

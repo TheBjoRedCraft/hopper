@@ -1,5 +1,84 @@
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
+@@ -5,6 +_,7 @@
+ import com.google.common.collect.Sets;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import java.io.File;
+ import java.io.IOException;
+ import java.net.SocketAddress;
+@@ -12,6 +_,7 @@
+ import java.nio.file.Path;
+ import java.text.SimpleDateFormat;
+ import java.time.Instant;
++import java.util.ArrayList;
+ import java.util.EnumSet;
+ import java.util.List;
+ import java.util.Locale;
+@@ -337,34 +_,40 @@
+         final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
+ 
+         if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
+-            joinMessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(jm); // Paper - Adventure
+-            this.server.getPlayerList().broadcastSystemMessage(joinMessage, false); // Paper - Adventure
++          HopperInstanceManager.getCurrentInstance(player).broadcastMessage(jm);
+         }
+         // CraftBukkit end
+ 
+         // CraftBukkit start - sendAll above replaced with this loop
+         ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)); // Paper - Add Listing API for Player
+ 
+-        final List<ServerPlayer> onlinePlayers = Lists.newArrayListWithExpectedSize(this.players.size() - 1); // Paper - Use single player info update packet on join
+-        for (ServerPlayer entityplayer1 : this.players) { // Folia - region threading
+-
+-            if (entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
+-                // Paper start - Add Listing API for Player
+-                if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
+-                    // Paper end - Add Listing API for Player
+-                    entityplayer1.connection.send(packet);
+-                    // Paper start - Add Listing API for Player
+-                } else {
+-                    entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
+-                }
+-                // Paper end - Add Listing API for Player
+-            }
+-
+-            if (entityplayer1 == player || !bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) { // Paper - Use single player info update packet on join; Don't include joining player
+-                continue;
+-            }
+-
+-            onlinePlayers.add(entityplayer1); // Paper - Use single player info update packet on join
++        final List<ServerPlayer> onlinePlayers = Lists.newArrayListWithExpectedSize(this.players.size() - 1);
++        for (ServerPlayer entityplayer1 : this.players) {
++  
++          final boolean otherSeesJoiner = entityplayer1 == player || HopperInstanceManager.canSee(entityplayer1.getBukkitEntity(), bukkitPlayer);
++  
++          if (otherSeesJoiner && entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
++            // Paper start - Add Listing API for Player
++            if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
++              // Paper end - Add Listing API for Player
++              entityplayer1.connection.send(packet);
++            } else {
++              entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
++            }
++            if (entityplayer1 != player) {
++              entityplayer1.tabListed.add(player.getUUID());
++            }
++          }
++  
++          if (entityplayer1 == player) {
++            continue;
++          }
++          
++          if (HopperInstanceManager.canSee(bukkitPlayer, entityplayer1.getBukkitEntity())
++              && bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) {
++            onlinePlayers.add(entityplayer1);
++            player.tabListed.add(entityplayer1.getUUID());
++          }
+         }
+         // Paper start - Use single player info update packet on join
+         if (!onlinePlayers.isEmpty()) {
 @@ -399,7 +_,7 @@
          this.server.notificationManager().playerJoined(player);
          playerConnection.resumeFlushing();
@@ -9,6 +88,48 @@
          final PlayerTeam collideRuleTeam = scoreboard.getPlayerTeam(this.collideRuleTeamName);
          if (false && this.collideRuleTeamName != null && collideRuleTeam != null && player.getTeam() == null) { // Folia - region threading
              scoreboard.addPlayerToTeam(player.getScoreboardName(), collideRuleTeam);
+@@ -604,12 +_,16 @@
+         // this.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID())));
+         ClientboundPlayerInfoRemovePacket packet = new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID()));
+         for (ServerPlayer otherPlayer : this.players) { // Folia - region threading
+-
+-            if (otherPlayer.getBukkitEntity().canSee(player.getBukkitEntity())) {
+-                otherPlayer.connection.send(packet);
+-            } else {
+-                otherPlayer.getBukkitEntity().onEntityRemove(player);
++          
++          final boolean hadEntry = otherPlayer.tabListed.remove(uuid);
++  
++          if (otherPlayer.getBukkitEntity().canSee(player.getBukkitEntity())) {
++            if (hadEntry) {
++              otherPlayer.connection.send(packet);
+             }
++          } else {
++            otherPlayer.getBukkitEntity().onEntityRemove(player);
++          }
+         }
+         // This removes the scoreboard (and player reference) for the specific player in the manager
+         this.cserver.getScoreboardManager().removePlayer(player.getBukkitEntity());
+@@ -849,10 +_,15 @@
+             // CraftBukkit start
+             // Folia start - region threading
+             ServerPlayer[] players = this.players.toArray(new ServerPlayer[0]);
+-            for (final ServerPlayer target : players) {
+-            // Folia end - region threading
+-
+-                target.connection.send(new ClientboundPlayerInfoUpdatePacket(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY), com.google.common.collect.Collections2.filter(java.util.Arrays.asList(players),t -> target.getBukkitEntity().canSee(t.getBukkitEntity())))); // Folia - region threading
++            for (final ServerPlayer viewer : this.players) {
++              final List<ServerPlayer> visible = new ArrayList<>();
++              visible.add(viewer);
++              
++              for (final ServerPlayer p : this.players) {
++                if (p != viewer && viewer.tabListed.contains(p.getUUID())) visible.add(p);
++              }
++              viewer.connection.send(new ClientboundPlayerInfoUpdatePacket(
++                  EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY), visible));
+             }
+             // CraftBukkit end
+             this.sendAllPlayerInfoIn = 0;
 @@ -1213,7 +_,12 @@
          WorldBorder worldBorder = level.getWorldBorder();
          player.connection.send(new ClientboundInitializeBorderPacket(worldBorder));

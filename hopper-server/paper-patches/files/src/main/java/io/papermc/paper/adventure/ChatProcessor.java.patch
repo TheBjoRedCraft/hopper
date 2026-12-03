@@ -23,20 +23,32 @@
  import org.intellij.lang.annotations.Subst;
  
  import static net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection;
-@@ -81,7 +_,12 @@
+@@ -79,9 +_,15 @@
+     public void process() {
+         final boolean listenersOnAsyncEvent = canYouHearMe(AsyncPlayerChatEvent.getHandlerList());
          final boolean listenersOnSyncEvent = canYouHearMe(PlayerChatEvent.getHandlerList());
++        final Set<Player> recipients = new LazyPlayerSet(this.server)
++            .stream()
++            .filter(target -> HopperInstanceManager.canSee(target, this.player.getBukkitEntity()))
++            .collect(Collectors.toSet());
++        
          if (listenersOnAsyncEvent || listenersOnSyncEvent) {
              final CraftPlayer player = this.player.getBukkitEntity();
 -            final AsyncPlayerChatEvent asyncChatEvent = new AsyncPlayerChatEvent(this.async, player, this.craftbukkit$originalMessage, new LazyPlayerSet(this.server));
-+            final AsyncPlayerChatEvent asyncChatEvent = new AsyncPlayerChatEvent(this.async, player, this.craftbukkit$originalMessage, new LazyPlayerSet(this.server)
-+                .stream()
-+                .filter(target -> HopperInstanceManager.canSee(target, player))
-+                .collect(Collectors.toSet())
-+            );
++            final AsyncPlayerChatEvent asyncChatEvent = new AsyncPlayerChatEvent(this.async, player, this.craftbukkit$originalMessage, recipients);
 +            
              this.post(asyncChatEvent);
              if (false && listenersOnSyncEvent) { // Folia - region threading
                  final PlayerChatEvent chatEvent = new PlayerChatEvent(player, asyncChatEvent.getMessage(), asyncChatEvent.getFormat(), asyncChatEvent.getRecipients());
+@@ -114,7 +_,7 @@
+         } else {
+             this.processModern(
+                 defaultRenderer(),
+-                new LazyChatAudienceSet(this.server),
++                this.viewersFromLegacy(recipients),
+                 this.paper$originalMessage,
+                 this.player.getBukkitEntity(),
+                 false
 @@ -239,23 +_,23 @@
      final class ViewersOutgoingChat implements OutgoingChat {
          @Override

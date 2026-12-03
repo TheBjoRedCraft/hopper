@@ -4,6 +4,7 @@ import dev.thebjoredcraft.hopper.api.type.HopperInstanceType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -43,6 +44,10 @@ public class HopperInstanceData {
   
   public World getWorld() {
     return Bukkit.getWorld(levelKey);
+  }
+  
+  public void broadcastMessage(Component message) {
+    getWorld().getPlayers().forEach(player -> player.sendMessage(message));
   }
 
   public List<UUID> getAssignedPlayers() {

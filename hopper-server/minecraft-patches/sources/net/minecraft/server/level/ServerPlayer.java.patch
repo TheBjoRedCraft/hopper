@@ -1,13 +1,43 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -12,6 +_,7 @@
+@@ -12,9 +_,12 @@
  import com.mojang.serialization.DynamicOps;
  import com.mojang.serialization.MapCodec;
  import com.mojang.serialization.codecs.RecordCodecBuilder;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
  import java.net.InetSocketAddress;
++import java.util.ArrayList;
  import java.util.Collection;
  import java.util.HashSet;
++import java.util.LinkedHashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+@@ -22,6 +_,7 @@
+ import java.util.Set;
+ import java.util.UUID;
+ import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.ConcurrentHashMap;
+ import java.util.stream.Collectors;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.CrashReport;
+@@ -73,6 +_,8 @@
+ import net.minecraft.network.protocol.game.ClientboundPlayerCombatEndPacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerCombatEnterPacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
++import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
++import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerLookAtPacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
+ import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
+@@ -277,6 +_,7 @@
+     private @Nullable BlockPos raidOmenPosition;
+     private Vec3 lastKnownClientMovement = Vec3.ZERO;
+     private Input lastClientInput = Input.EMPTY;
++    public final Set<UUID> tabListed = ConcurrentHashMap.newKeySet();
+     // Canvas start - region threading
+     public final it.unimi.dsi.fastutil.objects.Object2ObjectMap<net.minecraft.world.waypoints.WaypointTransmitter, net.minecraft.world.waypoints.WaypointTransmitter.Connection>
+         canvas$activeWaypoints = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>();
 @@ -2039,7 +_,7 @@
          @Nullable
          final RespawnConfig respawnConfig
@@ -17,7 +47,51 @@
      // Canvas end - region threading
          // find and modify respawn block state
          if (respawnWorld == null || respawnConfig == null || respawnWorld.canvas$unloadTicket.isPresent()) { // Canvas - region threading
-@@ -2186,10 +_,13 @@
+@@ -2143,6 +_,43 @@
+         }
+     }
+ 
++  // ServerPlayer
++  public void refreshTabList(final ServerLevel origin, final ServerLevel destination) {
++    final Set<ServerPlayer> candidates = new LinkedHashSet<>(new ArrayList<>(origin.players()));
++    
++    if (destination != origin) {
++      candidates.addAll(new ArrayList<>(destination.players()));
++    }
++    
++    candidates.remove(this);
++
++    final List<ServerPlayer> addToSelf = new ArrayList<>();
++    final List<UUID> removeFromSelf = new ArrayList<>();
++
++    for (final ServerPlayer other : candidates) {
++      if (HopperInstanceManager.canSee(this.getBukkitEntity(), other.getBukkitEntity())) {
++        if (this.tabListed.add(other.getUUID())) addToSelf.add(other);
++      } else if (this.tabListed.remove(other.getUUID())) {
++        removeFromSelf.add(other.getUUID());
++      }
++      
++      if (HopperInstanceManager.canSee(other.getBukkitEntity(), this.getBukkitEntity())) {
++        if (other.tabListed.add(this.getUUID())) {
++          other.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(this)));
++        }
++      } else if (other.tabListed.remove(this.getUUID())) {
++        other.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(this.getUUID())));
++      }
++    }
++
++    if (!removeFromSelf.isEmpty()) {
++      this.connection.send(new ClientboundPlayerInfoRemovePacket(removeFromSelf));
++    }
++    if (!addToSelf.isEmpty()) {
++      this.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(addToSelf));
++    }
++  }
++
+     @Override
+     // add "boolean respawning" arg
+     protected void placeSingleSync(ServerLevel originWorld, ServerLevel destination, EntityTreeNode treeNode, long teleportFlags, boolean respawning) {
+@@ -2186,10 +_,14 @@
              this.setServerLevel(destination); // important that destination != null
              // we can delay teleport until later, the player position is already set up at the target
              this.setShiftKeyDown(false);
@@ -25,6 +99,7 @@
 -            this.connection.send(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(
 -                destination.getRespawnData()
 -            ));
++            this.refreshTabList(originWorld, destination);
 +            
 +            if(destination.getRespawnData() != null) {
 +              this.connection.send(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(
