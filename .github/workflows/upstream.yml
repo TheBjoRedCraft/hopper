@@ -10,13 +10,13 @@ on:
         required: false
         description: "Canvas branch to update from (overrides gradle.properties canvasBranch)"
 
-env:
-  PLUGIN_ID: "io.canvasmc.weaver.patcher"
-  FILE_PATH: "build.gradle.kts"
-
 permissions:
   contents: write
   issues: write
+
+env:
+  PLUGIN_ID: "io.canvasmc.weaver.patcher"
+  FILE_PATH: "build.gradle.kts"
 
 jobs:
   update-upstream:
@@ -35,6 +35,7 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v6.0.2
         with:
+          ref: main
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
@@ -44,9 +45,11 @@ jobs:
           git config --global user.email "hopper-upstream-bot[bot]@users.noreply.github.com"
 
       - name: Resolve Canvas branch
+        env:
+          INPUT_CANVAS_BRANCH: ${{ inputs.canvas-branch }}
         run: |
-          if [ -n "${{ inputs.canvas-branch }}" ]; then
-            CANVAS_BRANCH="${{ inputs.canvas-branch }}"
+          if [ -n "$INPUT_CANVAS_BRANCH" ]; then
+            CANVAS_BRANCH="$INPUT_CANVAS_BRANCH"
           else
             CANVAS_BRANCH=$(grep '^canvasBranch' gradle.properties | awk -F '=' '{print $2}' | tr -d '[:space:]\r')
           fi
@@ -56,65 +59,107 @@ jobs:
             exit 1
           fi
 
-          echo "CANVAS_BRANCH=$CANVAS_BRANCH" >> $GITHUB_ENV
+          echo "CANVAS_BRANCH=$CANVAS_BRANCH" >> "$GITHUB_ENV"
           echo "Using Canvas branch: $CANVAS_BRANCH"
 
       - name: Check if update is needed
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          OPEN_ISSUE=$(curl -s \
-            -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+          OPEN_ISSUE=$(curl -fsS \
+            -H "Authorization: Bearer $APP_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/issues?state=open&labels=upstream-update&per_page=1" \
             | jq -r '.[0].number // empty')
 
           CURRENT_COMMIT=$(grep '^canvasCommit' gradle.properties | awk -F '=' '{print $2}' | tr -d '[:space:]\r')
-          LATEST_COMMIT=$(curl -s \
-            -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+
+          if [ -z "$CURRENT_COMMIT" ]; then
+            echo "No canvasCommit found in gradle.properties." >&2
+            exit 1
+          fi
+
+          LATEST_COMMIT=$(curl -fsS \
+            -H "Authorization: Bearer $APP_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/CraftCanvasMC/Canvas/commits/$CANVAS_BRANCH" \
             | jq -r '.sha' | tr -d '[:space:]\r')
 
-          echo "OPEN_ISSUE=$OPEN_ISSUE" >> $GITHUB_ENV
-          echo "CURRENT_COMMIT=$CURRENT_COMMIT" >> $GITHUB_ENV
-          echo "LATEST_COMMIT=$LATEST_COMMIT" >> $GITHUB_ENV
+          if [ -z "$LATEST_COMMIT" ] || [ "$LATEST_COMMIT" = "null" ]; then
+            echo "Failed to resolve latest Canvas commit." >&2
+            exit 1
+          fi
+
+          echo "OPEN_ISSUE=$OPEN_ISSUE" >> "$GITHUB_ENV"
+          echo "CURRENT_COMMIT=$CURRENT_COMMIT" >> "$GITHUB_ENV"
+          echo "LATEST_COMMIT=$LATEST_COMMIT" >> "$GITHUB_ENV"
 
           echo "Current commit: $CURRENT_COMMIT"
           echo "Latest commit:  $LATEST_COMMIT"
 
           if [ -n "$OPEN_ISSUE" ] || [ "$CURRENT_COMMIT" = "$LATEST_COMMIT" ]; then
-            echo "SKIP=true" >> $GITHUB_ENV
+            echo "SKIP=true" >> "$GITHUB_ENV"
+
             if [ -n "$OPEN_ISSUE" ]; then
               echo "Skipping: open upstream-update issue #$OPEN_ISSUE already exists."
             else
               echo "Skipping: already up-to-date."
             fi
           else
-            echo "SKIP=false" >> $GITHUB_ENV
+            echo "SKIP=false" >> "$GITHUB_ENV"
           fi
 
       - name: Update Weaver patcher version
         if: env.SKIP == 'false'
         run: |
-          UPSTREAM_GRADLE=$(curl -s \
+          UPSTREAM_GRADLE=$(curl -fsSL \
             "https://raw.githubusercontent.com/CraftCanvasMC/Canvas/$CANVAS_BRANCH/build.gradle.kts")
 
-          UPSTREAM_WEAVER=$(echo "$UPSTREAM_GRADLE" | grep "$PLUGIN_ID" | sed -E 's/.*version "([^"]+)".*/\1/' | tr -d '[:space:]\r' | head -n1)
-          LOCAL_WEAVER=$(grep "$PLUGIN_ID" "$FILE_PATH" | sed -E 's/.*version "([^"]+)".*/\1/' | tr -d '[:space:]\r' | head -n1)
+          UPSTREAM_WEAVER=$(echo "$UPSTREAM_GRADLE" | grep -F "$PLUGIN_ID" | sed -E 's/.*version "([^"]+)".*/\1/' | tr -d '[:space:]\r' | head -n1)
 
-          echo "Local Weaver version:    $LOCAL_WEAVER"
+          LOCAL_WEAVER=$(grep -F "$PLUGIN_ID" "$FILE_PATH" | sed -E 's/.*version "([^"]+)".*/\1/' | tr -d '[:space:]\r' | head -n1)
+
+          if [ -z "$UPSTREAM_WEAVER" ]; then
+            echo "Failed to resolve upstream Weaver version." >&2
+            exit 1
+          fi
+
+          if [ -z "$LOCAL_WEAVER" ]; then
+            echo "Failed to resolve local Weaver version." >&2
+            exit 1
+          fi
+
+          echo "Original Weaver version: $LOCAL_WEAVER"
           echo "Upstream Weaver version: $UPSTREAM_WEAVER"
 
-          if [ -n "$UPSTREAM_WEAVER" ] && [ "$LOCAL_WEAVER" != "$UPSTREAM_WEAVER" ]; then
-            echo "Updating weaver-patcher from $LOCAL_WEAVER to $UPSTREAM_WEAVER"
-            sed -i -E "s/(id\\(\"$PLUGIN_ID\"\\)[^\"]*version \")[^\"]+(\")/\1$UPSTREAM_WEAVER\2/" "$FILE_PATH"
+          echo "ORIGINAL_WEAVER=$LOCAL_WEAVER" >> "$GITHUB_ENV"
+
+          if [ "$LOCAL_WEAVER" = "2.5.4-SNAPSHOT" ]; then
+            echo "RESTORE_WEAVER=true" >> "$GITHUB_ENV"
+          else
+            echo "RESTORE_WEAVER=false" >> "$GITHUB_ENV"
           fi
+
+          if [ "$LOCAL_WEAVER" != "$UPSTREAM_WEAVER" ]; then
+            echo "Updating Weaver patcher from $LOCAL_WEAVER to $UPSTREAM_WEAVER"
+            sed -i -E "/$PLUGIN_ID/ s/(version \")[^\"]+/\1$UPSTREAM_WEAVER/" "$FILE_PATH"
+          fi
+
+          echo "Weaver version used for this workflow: $UPSTREAM_WEAVER"
 
       - name: Update canvas refs in gradle.properties
         if: env.SKIP == 'false'
         run: |
-          UPSTREAM_PROPS=$(curl -s \
+          UPSTREAM_PROPS=$(curl -fsSL \
             "https://raw.githubusercontent.com/CraftCanvasMC/Canvas/$CANVAS_BRANCH/gradle.properties")
+
           UPSTREAM_MC=$(echo "$UPSTREAM_PROPS" | grep '^mcVersion' | awk -F '=' '{print $2}' | tr -d ' \r')
           UPSTREAM_API=$(echo "$UPSTREAM_PROPS" | grep '^apiVersion' | awk -F '=' '{print $2}' | tr -d ' \r')
+
+          if [ -z "$UPSTREAM_MC" ] || [ -z "$UPSTREAM_API" ]; then
+            echo "Failed to resolve upstream Minecraft/API versions." >&2
+            exit 1
+          fi
 
           echo "Updating canvasCommit to $LATEST_COMMIT"
           sed -i -E "s/^(canvasCommit=).*$/\1$LATEST_COMMIT/" gradle.properties
@@ -125,6 +170,7 @@ jobs:
           if [ "$CURRENT_MC" != "$UPSTREAM_MC" ]; then
             echo "Updating mcVersion from $CURRENT_MC to $UPSTREAM_MC"
             sed -i -E "s/^(mcVersion=).*$/\1$UPSTREAM_MC/" gradle.properties
+
             echo "Updating apiVersion from $CURRENT_API to $UPSTREAM_API"
             sed -i -E "s/^(apiVersion=).*$/\1$UPSTREAM_API/" gradle.properties
           else
@@ -153,54 +199,83 @@ jobs:
         run: |
           ./gradlew applyAllPatches --no-scan --stacktrace || \
             ./gradlew applyCanvasSingleFilePatchesFuzzy --no-scan || \
-            echo "APPLY_FAILED=true" >> $GITHUB_ENV
+            echo "APPLY_FAILED=true" >> "$GITHUB_ENV"
+
           ./gradlew rebuildCanvasSingleFilePatches --no-scan || true
-          ./gradlew applyAllPatches --no-scan --stacktrace || echo "APPLY_FAILED=true" >> $GITHUB_ENV
+
+          ./gradlew applyAllPatches --no-scan --stacktrace || \
+            echo "APPLY_FAILED=true" >> "$GITHUB_ENV"
         continue-on-error: true
 
       - name: Rebuild patches
         if: env.SKIP == 'false' && env.APPLY_FAILED != 'true'
         run: |
-          ./gradlew rebuildPatches --no-scan --stacktrace || echo "REBUILD_FAILED=true" >> $GITHUB_ENV
+          ./gradlew rebuildPatches --no-scan --stacktrace || \
+            echo "REBUILD_FAILED=true" >> "$GITHUB_ENV"
         continue-on-error: true
 
       - name: Compile check
-        if: env.SKIP == 'false' && env.APPLY_FAILED != 'true'
+        if: env.SKIP == 'false' && env.APPLY_FAILED != 'true' && env.REBUILD_FAILED != 'true'
         run: |
-          ./gradlew compileJava --no-scan --stacktrace || echo "BUILD_FAILED=true" >> $GITHUB_ENV
+          ./gradlew compileJava --no-scan --stacktrace || \
+            echo "BUILD_FAILED=true" >> "$GITHUB_ENV"
         continue-on-error: true
+
+      - name: Restore protected Weaver version
+        if: always() && env.RESTORE_WEAVER == 'true' && env.SKIP == 'false'
+        run: |
+          echo "::warning::Weaver version was temporarily updated to the upstream version for this workflow and will now be restored to $ORIGINAL_WEAVER."
+
+          sed -i -E "/$PLUGIN_ID/ s/(version \")[^\"]+/\1$ORIGINAL_WEAVER/" "$FILE_PATH"
+
+          echo "Restored Weaver version to $ORIGINAL_WEAVER"
 
       - name: Open issue on apply failure
         if: env.APPLY_FAILED == 'true' && env.SKIP == 'false'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          curl -s -X POST \
-            -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+          BODY=$(printf 'Failed to apply hopper patches after updating Canvas to `%s` on branch `%s`.' "$LATEST_COMMIT" "$CANVAS_BRANCH")
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $APP_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/issues" \
-            -d "{
-              \"title\": \"[BOT] Failed to apply patches after Canvas update\",
-              \"body\": \"Failed to apply hopper patches after updating Canvas to [\`$LATEST_COMMIT\`](https://github.com/CraftCanvasMC/Canvas/commit/$LATEST_COMMIT) on branch \`$CANVAS_BRANCH\`.\",
-              \"labels\": [\"upstream-update\"]
-            }"
+            -d "$(jq -n --arg title '[BOT] Failed to apply patches after Canvas update' --arg body "$BODY" '{title: $title, body: $body, labels: ["upstream-update"]}')"
+
+      - name: Open issue on rebuild failure
+        if: env.REBUILD_FAILED == 'true' && env.APPLY_FAILED != 'true' && env.SKIP == 'false'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          BODY=$(printf 'Failed to rebuild hopper patches after updating Canvas to `%s` on branch `%s`.' "$LATEST_COMMIT" "$CANVAS_BRANCH")
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $APP_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues" \
+            -d "$(jq -n --arg title '[BOT] Failed to rebuild patches after Canvas update' --arg body "$BODY" '{title: $title, body: $body, labels: ["upstream-update"]}')"
 
       - name: Open issue on build failure
-        if: env.BUILD_FAILED == 'true' && env.APPLY_FAILED != 'true' && env.SKIP == 'false'
+        if: env.BUILD_FAILED == 'true' && env.APPLY_FAILED != 'true' && env.REBUILD_FAILED != 'true' && env.SKIP == 'false'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          curl -s -X POST \
-            -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+          BODY=$(printf 'Patches were applied and rebuilt successfully, but compilation failed after updating Canvas to `%s` on branch `%s`.' "$LATEST_COMMIT" "$CANVAS_BRANCH")
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $APP_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/issues" \
-            -d "{
-              \"title\": \"[BOT] Build failed after Canvas update\",
-              \"body\": \"Patches applied successfully but compilation failed after updating Canvas to [\`$LATEST_COMMIT\`](https://github.com/CraftCanvasMC/Canvas/commit/$LATEST_COMMIT) on branch \`$CANVAS_BRANCH\`.\",
-              \"labels\": [\"upstream-update\"]
-            }"
+            -d "$(jq -n --arg title '[BOT] Build failed after Canvas update' --arg body "$BODY" '{title: $title, body: $body, labels: ["upstream-update"]}')"
 
       - name: Generate commit message
-        if: env.BUILD_FAILED != 'true' && env.APPLY_FAILED != 'true' && env.SKIP == 'false'
+        if: env.BUILD_FAILED != 'true' && env.APPLY_FAILED != 'true' && env.REBUILD_FAILED != 'true' && env.SKIP == 'false'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          UPDATES=$(curl -s \
-            -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+          UPDATES=$(curl -fsS \
+            -H "Authorization: Bearer $APP_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/CraftCanvasMC/Canvas/compare/$CURRENT_COMMIT...$LATEST_COMMIT" \
             | jq -r '.commits[] | "CraftCanvasMC/Canvas@\(.sha[:7]) - \(.commit.message | split("\n")[0])"')
@@ -210,12 +285,13 @@ jobs:
           printf "Updated upstream (Canvas)\n\n%s\n\nCanvas Changes:\n%s\n" "$DISCLAIMER" "$UPDATES" > commit_message.txt
 
       - name: Commit and push
-        if: env.BUILD_FAILED != 'true' && env.APPLY_FAILED != 'true' && env.SKIP == 'false'
+        if: env.BUILD_FAILED != 'true' && env.APPLY_FAILED != 'true' && env.REBUILD_FAILED != 'true' && env.SKIP == 'false'
         env:
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git add .
           git restore --staged commit_message.txt
+
           git diff --cached --quiet && {
             echo "No changes to commit."
             exit 0
@@ -223,4 +299,4 @@ jobs:
 
           git commit -F commit_message.txt
           git remote set-url origin "https://x-access-token:${APP_TOKEN}@github.com/${{ github.repository }}.git"
-          git push origin HEAD:master
+          git push origin HEAD:main
