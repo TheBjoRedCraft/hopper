@@ -19,7 +19,6 @@ object HopperTestCommand {
                 val world = Bukkit.createWorld(WorldCreator.name(name).type(WorldType.FLAT))
 
                 HopperInstanceManager.getInstance().createInstance(world, HopperInstanceType.PUBLIC, true, 1)
-                
                 context.source.sender.sendMessage("Created hopper instance and world $name")
                 1
             }

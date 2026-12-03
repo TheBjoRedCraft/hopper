@@ -8,7 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 
-public class HopperInstance {
+public class HopperInstanceData {
   private final List<UUID> assignedPlayers = new ArrayList<>();
 
   private final NamespacedKey levelKey;
@@ -16,7 +16,7 @@ public class HopperInstance {
   private final boolean fallbackInstance;
   private final int fallbackPriority;
   
-  public HopperInstance(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority) {
+  public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority) {
     this.levelKey = levelKey;
     this.type = type;
     this.fallbackInstance = isFallback;

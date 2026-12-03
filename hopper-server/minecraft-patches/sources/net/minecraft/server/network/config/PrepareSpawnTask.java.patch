@@ -5,7 +5,7 @@
  
  import com.mojang.logging.LogUtils;
 -import java.util.Optional;
-+import dev.thebjoredcraft.hopper.HopperInstance;
++import dev.thebjoredcraft.hopper.HopperInstanceData;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
 +import java.util.Comparator;
 +import java.util.List;
@@ -326,14 +326,14 @@
 +
 +    private boolean useFallbackInstance() {
 +      final UUID uuid = PrepareSpawnTask.this.nameAndId.id();
-+      final List<HopperInstance> candidates = HopperInstanceManager.getInstance().getInstances().values().stream()
-+          .filter(HopperInstance::isFallbackInstance)
++      final List<HopperInstanceData> candidates = HopperInstanceManager.getInstance().getInstances().values().stream()
++          .filter(HopperInstanceData::isFallbackInstance)
 +          .filter(instance -> instance.getWorld() != null)
 +          .filter(instance -> instance.canSpawn(uuid))
-+          .sorted(Comparator.comparingInt(HopperInstance::getFallbackPriority).reversed())
++          .sorted(Comparator.comparingInt(HopperInstanceData::getFallbackPriority).reversed())
 +          .toList();
 +
-+      for (final HopperInstance instance : candidates) {
++      for (final HopperInstanceData instance : candidates) {
 +        final World world = instance.getWorld();
 +        if (world == null) {
 +          continue;

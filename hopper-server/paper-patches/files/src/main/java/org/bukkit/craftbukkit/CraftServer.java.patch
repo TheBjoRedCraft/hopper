@@ -1,9 +1,10 @@
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-@@ -10,6 +_,7 @@
+@@ -10,6 +_,8 @@
  import com.mojang.brigadier.StringReader;
  import com.mojang.brigadier.exceptions.CommandSyntaxException;
  import com.mojang.serialization.JsonOps;
++import dev.thebjoredcraft.hopper.HopperInstanceData;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
  import io.papermc.paper.configuration.GlobalConfiguration;
  import io.papermc.paper.configuration.PaperServerConfiguration;
@@ -16,6 +17,15 @@
          //Preconditions.checkState(!this.console.isIteratingOverLevels, "Cannot create a world while worlds are being ticked"); // Paper - Cat - Temp disable. We'll see how this goes.
          Preconditions.checkArgument(creator != null, "WorldCreator cannot be null");
  
+@@ -1274,6 +_,8 @@
+         final WorldGenSettings genSettingsFinal = worldGenSettings;
+ 
+         levelStemRegistry = contextRegistryAccess.lookupOrThrow(Registries.LEVEL_STEM);
++        
++        HopperInstanceManager.getInstance().reserveData(loadedWorldData.uuid(), creator.getHopperData());
+ 
+         if (this.console.options.has("forceUpgrade")) {
+             net.minecraft.server.Main.forceUpgrade(this.console.storageSource, DataFixers.getDataFixer(), this.console.options.has("eraseCache"), () -> true, contextRegistryAccess, this.console.options.has("recreateRegionFiles"));
 @@ -1964,7 +_,7 @@
  
      @Override

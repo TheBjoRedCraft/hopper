@@ -8,22 +8,84 @@
  import it.unimi.dsi.fastutil.objects.ObjectArrayList;
  import it.unimi.dsi.fastutil.objects.ObjectArraySet;
  import java.io.File;
-@@ -174,6 +_,7 @@
+@@ -35,7 +_,6 @@
+ import java.util.Map.Entry;
+ import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.Executor;
+-import java.util.concurrent.RejectedExecutionException;
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.concurrent.locks.LockSupport;
+ import java.util.function.BooleanSupplier;
+@@ -60,7 +_,6 @@
+ import net.minecraft.core.RegistryAccess;
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
+-import net.minecraft.gametest.framework.GameTestTicker;
+ import net.minecraft.nbt.Tag;
+ import net.minecraft.network.PacketProcessor;
+ import net.minecraft.network.chat.ChatDecorator;
+@@ -120,18 +_,9 @@
+ import net.minecraft.util.debugchart.TpsDebugDimensions;
+ import net.minecraft.util.profiling.EmptyProfileResults;
+ import net.minecraft.util.profiling.ProfileResults;
+-import net.minecraft.util.profiling.Profiler;
+ import net.minecraft.util.profiling.ProfilerFiller;
+ import net.minecraft.util.profiling.ResultField;
+-import net.minecraft.util.profiling.SingleTickProfiler;
+-import net.minecraft.util.profiling.jfr.Environment;
+ import net.minecraft.util.profiling.jfr.JvmProfiler;
+-import net.minecraft.util.profiling.jfr.callback.ProfiledDuration;
+-import net.minecraft.util.profiling.metrics.profiling.ActiveMetricsRecorder;
+-import net.minecraft.util.profiling.metrics.profiling.InactiveMetricsRecorder;
+-import net.minecraft.util.profiling.metrics.profiling.MetricsRecorder;
+-import net.minecraft.util.profiling.metrics.profiling.ServerMetricsSamplersProvider;
+-import net.minecraft.util.profiling.metrics.storage.MetricsPersister;
+ import net.minecraft.util.thread.ReentrantBlockableEventLoop;
+ import net.minecraft.world.Difficulty;
+ import net.minecraft.world.RandomSequences;
+@@ -139,41 +_,32 @@
+ import net.minecraft.world.clock.ClockTimeMarkers;
+ import net.minecraft.world.clock.ServerClockManager;
+ import net.minecraft.world.clock.WorldClocks;
+-import net.minecraft.world.entity.ai.village.VillageSiege;
+-import net.minecraft.world.entity.npc.CatSpawner;
+-import net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.flag.FeatureFlagSet;
+ import net.minecraft.world.flag.FeatureFlags;
+ import net.minecraft.world.item.crafting.RecipeManager;
+ import net.minecraft.world.level.ChunkPos;
+-import net.minecraft.world.level.CustomSpawner;
+ import net.minecraft.world.level.DataPackConfig;
+ import net.minecraft.world.level.GameType;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.LevelSettings;
+ import net.minecraft.world.level.TicketStorage;
+ import net.minecraft.world.level.WorldDataConfiguration;
+-import net.minecraft.world.level.biome.BiomeManager;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.chunk.status.ChunkStatus;
+ import net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter;
+ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+ import net.minecraft.world.level.dimension.LevelStem;
+ import net.minecraft.world.level.gamerules.GameRule;
+-import net.minecraft.world.level.gamerules.GameRuleMap;
+-import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
+ import net.minecraft.world.level.gamerules.GameRules;
+ import net.minecraft.world.level.levelgen.Heightmap;
+-import net.minecraft.world.level.levelgen.PatrolSpawner;
+-import net.minecraft.world.level.levelgen.PhantomSpawner;
+ import net.minecraft.world.level.levelgen.WorldGenSettings;
+ import net.minecraft.world.level.levelgen.WorldOptions;
+ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+ import net.minecraft.world.level.saveddata.WeatherData;
  import net.minecraft.world.level.storage.CommandStorage;
- import net.minecraft.world.level.storage.DerivedLevelData;
+-import net.minecraft.world.level.storage.DerivedLevelData;
  import net.minecraft.world.level.storage.LevelData;
 +import net.minecraft.world.level.storage.LevelData.RespawnData;
  import net.minecraft.world.level.storage.LevelResource;
  import net.minecraft.world.level.storage.LevelStorageSource;
  import net.minecraft.world.level.storage.PlayerDataStorage;
-@@ -184,6 +_,7 @@
- import net.minecraft.world.phys.Vec2;
- import net.minecraft.world.phys.Vec3;
- import net.minecraft.world.scores.ScoreboardSaveData;
-+import org.bukkit.World;
- import org.jspecify.annotations.Nullable;
- import org.slf4j.Logger;
- 
 @@ -610,28 +_,6 @@
          };
      }
@@ -169,6 +231,24 @@
      public @Nullable ServerLevel getLevel(final ResourceKey<Level> dimension) {
          return this.levels.get(dimension);
      }
+@@ -1945,6 +_,8 @@
+         Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
+         newLevels.put(level.dimension(), level);
+         this.levels = Collections.unmodifiableMap(newLevels);
++        
++        HopperInstanceManager.getInstance().registerInstance(level);
+     }
+ 
+     public void removeLevel(ServerLevel level) {
+@@ -1952,6 +_,8 @@
+         Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
+         newLevels.remove(level.dimension());
+         this.levels = Collections.unmodifiableMap(newLevels);
++
++      HopperInstanceManager.getInstance().unregisterInstance(level);
+     }
+     // CraftBukkit end
+ 
 @@ -1962,6 +_,10 @@
      public Iterable<ServerLevel> getAllLevels() {
          return this.levels.values();
