@@ -21,7 +21,7 @@ permissions:
 jobs:
   update-upstream:
     name: Update Upstream
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     environment: update-upstream
 
     steps:
