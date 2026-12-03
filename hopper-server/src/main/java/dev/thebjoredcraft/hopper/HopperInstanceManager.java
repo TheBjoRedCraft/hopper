@@ -1,14 +1,17 @@
 package dev.thebjoredcraft.hopper;
 
-import dev.thebjoredcraft.hopper.type.HopperInstanceType;
+import dev.thebjoredcraft.hopper.api.HopperInstanceData;
+import dev.thebjoredcraft.hopper.api.type.HopperInstanceType;
 import java.util.Comparator;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 public class HopperInstanceManager {
@@ -17,11 +20,11 @@ public class HopperInstanceManager {
   private final ConcurrentHashMap<UUID, HopperInstanceData> preservedData = new ConcurrentHashMap<>();
   
   public HopperInstanceData createInstance(World world) {
-    return createInstance(world, HopperInstanceType.PUBLIC, true, 0);
+    return createInstance(world, HopperInstanceType.PUBLIC, true, 0, true);
   }
   
-  public HopperInstanceData createInstance(World world, HopperInstanceType type, boolean isFallback, int fallbackPriority) {
-    HopperInstanceData instance = new HopperInstanceData(world.getKey(), type, isFallback, fallbackPriority);
+  public HopperInstanceData createInstance(World world, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated) {
+    HopperInstanceData instance = new HopperInstanceData(world.getKey(), type, isFallback, fallbackPriority, isolated);
     instances.put(world.getKey(), instance);
     return instance;
   }
@@ -42,6 +45,25 @@ public class HopperInstanceManager {
     return null;
   }
   
+  public static HopperInstanceData getCurrentInstance(ServerPlayer player) {
+    return HopperInstanceManager.getInstance().getInstances().get(player.level().getWorld().getKey());
+  }
+  
+  public static boolean canSee(Player player, Player target) {
+    HopperInstanceData playerInstance = getCurrentInstance(((CraftPlayer) player).getHandle());
+    HopperInstanceData targetInstance = getCurrentInstance(((CraftPlayer) target).getHandle());
+    
+    if(playerInstance == null || targetInstance == null) {
+      return true;
+    }
+    
+    if(playerInstance.isIsolated() || targetInstance.isIsolated()) {
+      return playerInstance == targetInstance;
+    }
+    
+    return true;
+  }
+  
   public void reserveData(UUID worldUuid, HopperInstanceData data) {
     preservedData.put(worldUuid, data);
   }
@@ -54,7 +76,7 @@ public class HopperInstanceManager {
       return;
     }
     
-    instances.put(level.getWorld().getKey(), new HopperInstanceData(level.getWorld().getKey(), HopperInstanceType.PUBLIC, true, 0));
+    instances.put(level.getWorld().getKey(), new HopperInstanceData(level.getWorld().getKey(), HopperInstanceType.PUBLIC, true, 0, true));
   }
   
   public void unregisterInstance(ServerLevel level) {

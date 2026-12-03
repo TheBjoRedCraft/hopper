@@ -1,0 +1,28 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -8,6 +_,7 @@
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.datafixers.util.Pair;
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import io.papermc.paper.FeatureHooks;
+ import io.papermc.paper.connection.PlayerGameConnection;
+ import io.papermc.paper.connection.PluginMessageBridgeImpl;
+@@ -2071,6 +_,8 @@
+         Entity other = ((CraftEntity) entity).getHandle();
+ 
+         if (other instanceof ServerPlayer) {
++            
++          
+             ServerPlayer otherPlayer = (ServerPlayer) other;
+             UUID original = null;
+             if (uuidOverride != null) {
+@@ -2174,7 +_,7 @@
+     // Canvas end - region threading
+     @Override
+     public boolean canSee(Player player) {
+-        return this.canSee((org.bukkit.entity.Entity) player);
++        return this.canSee((org.bukkit.entity.Entity) player) && HopperInstanceManager.canSee(this, player);
+     }
+ 
+     @Override

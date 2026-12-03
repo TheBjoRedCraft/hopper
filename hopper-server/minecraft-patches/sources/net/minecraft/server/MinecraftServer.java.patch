@@ -319,6 +319,23 @@
      private void dumpClasspath(final Path path) throws IOException {
          try (Writer output = Files.newBufferedWriter(path)) {
              String classpath = System.getProperty("java.class.path");
+@@ -2887,13 +_,13 @@
+         return 1000000;
+     }
+ 
+-    public void logChatMessage(final Component message, final ChatType.Bound chatType, final @Nullable String tag) {
++    public void logChatMessage(final Component message, final ChatType.Bound chatType, final @Nullable String tag, final String levelName) {
+         // Paper start
+         net.kyori.adventure.text.Component decoratedMessage = io.papermc.paper.adventure.PaperAdventure.asAdventure(chatType.decorate(message));
+         if (tag != null) {
+-            COMPONENT_LOGGER.info("[{}] {}", tag, decoratedMessage);
++            COMPONENT_LOGGER.info("[{}]({}) {}", levelName, tag, decoratedMessage);
+         } else {
+-            COMPONENT_LOGGER.info("{}", decoratedMessage);
++            COMPONENT_LOGGER.info("[{}] {}", levelName, decoratedMessage);
+             // Paper end
+         }
+     }
 @@ -2973,11 +_,6 @@
          } else if (rule == GameRules.ADVANCE_TIME) {
              level.players().forEach(player -> player.connection.send(level.clockManager().createFullSyncPacket(player))); // Paper - per-world time; per-player time

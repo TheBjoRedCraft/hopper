@@ -2,7 +2,7 @@ package dev.thebjoredcraft.hopper.test.command
 
 import dev.thebjoredcraft.hopper.HopperInstanceManager
 import dev.thebjoredcraft.hopper.test.plugin
-import dev.thebjoredcraft.hopper.type.HopperInstanceType
+import dev.thebjoredcraft.hopper.api.type.HopperInstanceType
 import io.papermc.paper.command.brigadier.Commands
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.Bukkit

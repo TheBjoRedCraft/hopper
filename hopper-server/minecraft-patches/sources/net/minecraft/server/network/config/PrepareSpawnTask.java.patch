@@ -5,7 +5,7 @@
  
  import com.mojang.logging.LogUtils;
 -import java.util.Optional;
-+import dev.thebjoredcraft.hopper.HopperInstanceData;
++import dev.thebjoredcraft.hopper.api.HopperInstanceData;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
 +import java.util.Comparator;
 +import java.util.List;

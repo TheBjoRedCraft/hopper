@@ -1,6 +1,6 @@
-package dev.thebjoredcraft.hopper;
+package dev.thebjoredcraft.hopper.api;
 
-import dev.thebjoredcraft.hopper.type.HopperInstanceType;
+import dev.thebjoredcraft.hopper.api.type.HopperInstanceType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,12 +15,14 @@ public class HopperInstanceData {
   private final HopperInstanceType type;
   private final boolean fallbackInstance;
   private final int fallbackPriority;
+  private final boolean isolated;
   
-  public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority) {
+  public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated) {
     this.levelKey = levelKey;
     this.type = type;
     this.fallbackInstance = isFallback;
     this.fallbackPriority = fallbackPriority;
+    this.isolated = isolated;
   }
   
   public boolean assignPlayer(UUID playerUuid) {
@@ -54,4 +56,12 @@ public class HopperInstanceData {
   public int getFallbackPriority() {
     return fallbackPriority;
   }
+
+  public boolean isIsolated() {
+    return isolated;
+  }
+
+  public static HopperInstanceData DEFAULT = new HopperInstanceData(
+      new NamespacedKey("hopper", "default"), HopperInstanceType.PUBLIC, true, 0, true
+  );
 }

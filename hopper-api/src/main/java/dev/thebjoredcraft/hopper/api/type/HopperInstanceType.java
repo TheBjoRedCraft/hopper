@@ -1,4 +1,4 @@
-package dev.thebjoredcraft.hopper.type;
+package dev.thebjoredcraft.hopper.api.type;
 
 public enum HopperInstanceType {
   PUBLIC,
