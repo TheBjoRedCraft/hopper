@@ -1,10 +1,11 @@
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
-@@ -10,6 +_,7 @@
+@@ -10,6 +_,8 @@
  import com.mojang.brigadier.StringReader;
  import com.mojang.brigadier.exceptions.CommandSyntaxException;
  import com.mojang.serialization.JsonOps;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
++import dev.thebjoredcraft.hopper.HopperTemplateManager;
  import io.papermc.paper.configuration.GlobalConfiguration;
  import io.papermc.paper.configuration.PaperServerConfiguration;
  import io.papermc.paper.configuration.ServerConfiguration;
@@ -24,6 +25,26 @@
          //Preconditions.checkState(!this.console.isIteratingOverLevels, "Cannot create a world while worlds are being ticked"); // Paper - Cat - Temp disable. We'll see how this goes.
          Preconditions.checkArgument(creator != null, "WorldCreator cannot be null");
  
+@@ -1232,6 +_,19 @@
+         } catch (final IOException ex) {
+             throw new RuntimeException("Failed to migrate legacy world " + name, ex);
+         }
++        
++        String templateName = creator.getHopperData().getTemplateName();
++        
++        if(templateName != null) {
++          boolean result = HopperTemplateManager.INSTANCE.copyTemplate(templateName, creator.key());
++          
++          if(!result) {
++            logger.severe("Failed to copy template " + templateName + " to world " + creator.key());
++            return null;
++          }
++        }
++        
++        
+         PaperWorldLoader.LoadedWorldData loadedWorldData = PaperWorldLoader.loadWorldData(
+             this.console,
+             dimensionKey,
 @@ -1274,6 +_,8 @@
          final WorldGenSettings genSettingsFinal = worldGenSettings;
  

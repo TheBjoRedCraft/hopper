@@ -20,6 +20,8 @@ public class HopperInstanceData {
   
   private final boolean keepInMemory;
   
+  private String templateName = null;
+  
   public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated, boolean keepInMemory) {
     this.levelKey = levelKey;
     this.type = type;
@@ -29,6 +31,14 @@ public class HopperInstanceData {
     this.keepInMemory = keepInMemory;
   }
   
+  public void withTemplate(String name) {
+    this.templateName = name;
+  }
+
+  public String getTemplateName() {
+    return templateName;
+  }
+
   public boolean assignPlayer(UUID playerUuid) {
     return assignedPlayers.add(playerUuid);
   }
