@@ -3,7 +3,6 @@ package dev.thebjoredcraft.hopper;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 import net.minecraft.server.MinecraftServer;
 import org.apache.commons.io.FileUtils;
@@ -14,6 +13,10 @@ public class HopperTemplateManager {
   private final Logger LOGGER = Logger.getLogger("HopperTemplateManager");
   
   private final Path templatesDirectory = Path.of("./templates");
+  
+  public void createDirs() {
+    templatesDirectory.toFile().mkdirs();
+  }
   
   public boolean copyTemplate(String templateName, NamespacedKey levelKey) {
     File templateDirectory = templatesDirectory.resolve(templateName).toFile();

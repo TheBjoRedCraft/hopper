@@ -1,10 +1,11 @@
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -5,6 +_,7 @@
+@@ -5,6 +_,8 @@
  import com.google.common.collect.ImmutableMap.Builder;
  import com.mojang.datafixers.DataFixer;
  import com.mojang.logging.LogUtils;
 +import dev.thebjoredcraft.hopper.HopperInstanceManager;
++import dev.thebjoredcraft.hopper.HopperTemplateManager;
  import java.io.BufferedReader;
  import java.io.IOException;
  import java.io.InputStreamReader;
@@ -25,6 +26,26 @@
  
          // Spigot start
          this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
+@@ -265,9 +_,7 @@
+         this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
+         com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics
+         com.destroystokyo.paper.VersionHistoryManager.INSTANCE.getClass(); // Paper - load version history now
+-
+-        // this.worldData.setGameType(properties.gameMode.get()); // CraftBukkit - moved to world loading
+-        LOGGER.info("Default game type: {}", properties.gameMode.get());
++      
+         // Paper start - Unix domain socket support
+         java.net.SocketAddress bindAddress;
+         if (this.getLocalIp().startsWith("unix:")) {
+@@ -307,6 +_,8 @@
+             return false;
+         }
+ 
++       HopperTemplateManager.INSTANCE.createDirs();
++
+         // CraftBukkit start
+         this.server.loadPlugins();
+         this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
 @@ -349,14 +_,11 @@
          // this.tickTimeLogger = new RemoteSampleLogger(TpsDebugDimensions.values().length, this.debugSubscribers(), RemoteDebugSampleType.TICK_TIME); // Canvas - region threading
          long levelNanoTime = Util.getNanos();
