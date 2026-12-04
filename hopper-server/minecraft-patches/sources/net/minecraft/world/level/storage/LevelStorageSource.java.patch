@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -624,6 +_,8 @@
+ 
+         private void saveLevelData(final CompoundTag root) {
+             Path worldDir = this.levelDirectory.path();
++  
++            worldDir.toFile().mkdirs();
+ 
+             try {
+                 Path dataFile = Files.createTempFile(worldDir, "level", ".dat");

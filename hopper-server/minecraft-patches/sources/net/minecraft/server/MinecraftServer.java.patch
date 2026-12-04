@@ -86,6 +86,14 @@
  import net.minecraft.world.level.storage.LevelResource;
  import net.minecraft.world.level.storage.LevelStorageSource;
  import net.minecraft.world.level.storage.PlayerDataStorage;
+@@ -184,6 +_,7 @@
+ import net.minecraft.world.phys.Vec2;
+ import net.minecraft.world.phys.Vec3;
+ import net.minecraft.world.scores.ScoreboardSaveData;
++import org.apache.commons.io.FileUtils;
+ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
 @@ -610,28 +_,6 @@
          };
      }
@@ -238,7 +246,7 @@
 +
 +      if(hasData) {
 +        try {
-+          Files.delete(dimensionsPath);
++          FileUtils.deleteDirectory(dimensionsPath.toFile());
 +          LOGGER.info("Deleted world data at {}", dimensionsPath);
 +        } catch (IOException e) {
 +          LOGGER.error("Failed to delete world data at {}", dimensionsPath, e);
