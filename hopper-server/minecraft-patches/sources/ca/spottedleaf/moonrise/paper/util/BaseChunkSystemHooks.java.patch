@@ -1,0 +1,21 @@
+--- a/ca/spottedleaf/moonrise/paper/util/BaseChunkSystemHooks.java
++++ b/ca/spottedleaf/moonrise/paper/util/BaseChunkSystemHooks.java
+@@ -6,6 +_,7 @@
+ import ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader;
+ import ca.spottedleaf.moonrise.patches.chunk_system.world.ChunkSystemServerChunkCache;
+ import ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickServerLevel;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import net.minecraft.server.level.ChunkHolder;
+ import net.minecraft.server.level.FullChunkStatus;
+ import net.minecraft.server.level.ServerLevel;
+@@ -97,6 +_,10 @@
+ 
+     @Override
+     public void onChunkNotBorder(final LevelChunk chunk, final ChunkHolder holder) {
++        if(HopperInstanceManager.byLevel((ServerLevel) chunk.getLevel()).isKeepInMemory()) {
++          return;
++        }
++      
+         chunk.getLevel().getCurrentWorldData().removeChunk(chunk); // Folia - region threading
+         chunk.unloadCallback();
+     }

@@ -1,0 +1,30 @@
+--- a/net/minecraft/world/level/chunk/storage/EntityStorage.java
++++ b/net/minecraft/world/level/chunk/storage/EntityStorage.java
+@@ -1,6 +_,7 @@
+ package net.minecraft.world.level.chunk.storage;
+ 
+ import com.mojang.logging.LogUtils;
++import dev.thebjoredcraft.hopper.HopperInstanceManager;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import it.unimi.dsi.fastutil.longs.LongSet;
+ import java.io.IOException;
+@@ -85,6 +_,11 @@
+     @Override
+     public void storeEntities(final ChunkEntities<Entity> chunk) {
+         ChunkPos pos = chunk.getPos();
++        
++        if(HopperInstanceManager.byLevel(this.level).isKeepInMemory()) {
++          return;
++        }
++        
+         if (chunk.isEmpty()) {
+             if (this.emptyChunks.add(pos.pack())) {
+                 this.reportSaveFailureIfPresent(this.simpleRegionStorage.write(pos, IOWorker.STORE_EMPTY), pos);
+@@ -110,6 +_,7 @@
+                         entities.add(result);
+                     }
+                 });
++                
+                 CompoundTag chunkTag = NbtUtils.addCurrentDataVersion(new CompoundTag());
+                 chunkTag.put("Entities", entities);
+                 chunkTag.store("Position", ChunkPos.CODEC, pos);

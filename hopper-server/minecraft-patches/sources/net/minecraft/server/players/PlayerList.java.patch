@@ -88,6 +88,14 @@
          final PlayerTeam collideRuleTeam = scoreboard.getPlayerTeam(this.collideRuleTeamName);
          if (false && this.collideRuleTeamName != null && collideRuleTeam != null && player.getTeam() == null) { // Folia - region threading
              scoreboard.addPlayerToTeam(player.getScoreboardName(), collideRuleTeam);
+@@ -505,6 +_,7 @@
+     }
+ 
+     public void save(final ServerPlayer player) {
++        if(true) return;
+         if (!player.getBukkitEntity().isPersistent()) return; // CraftBukkit
+         player.lastSave = System.nanoTime(); // Folia - region threading - changed to nanoTime tracking
+         this.playerIo.save(player);
 @@ -604,12 +_,16 @@
          // this.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID())));
          ClientboundPlayerInfoRemovePacket packet = new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID()));

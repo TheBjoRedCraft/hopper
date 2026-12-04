@@ -207,6 +207,47 @@
      public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
          final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
          final WorldOptions worldOptions = overworld.worldGenSettings.options();
+@@ -1102,24 +_,28 @@
+         try {
+             io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); // Paper
+         } catch (InterruptedException _) {} // Paper
+-        if (org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) {
+-            LOGGER.info("Saving usercache.json");
+-            this.services().nameToIdCache().save(false); // Paper - Perf: Async GameProfileCache saving
+-        }
+         // Spigot end
+-        // Paper start - rewrite chunk system
+-        LOGGER.info("Waiting for all RegionFile I/O tasks to complete...");
+-        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush((MinecraftServer)(Object)this);
+-        LOGGER.info("All RegionFile I/O tasks to complete");
+-        if ((Object)this instanceof net.minecraft.server.dedicated.DedicatedServer) {
+-            ca.spottedleaf.moonrise.common.util.MoonriseCommon.haltExecutors();
+-        }
+-        // Paper end - rewrite chunk system
++
++        deleteWorldData();
+         // Paper start - Improved watchdog support - move final shutdown items here
+         Util.shutdownExecutors();
+         this.onServerExit();
+         // Paper end - Improved watchdog support - move final shutdown items here
+     }
++    
++    public void deleteWorldData() {
++      final Path dimensionsPath = storageSource.getLevelDirectory().path();
++      final boolean hasData = Files.exists(dimensionsPath);
++
++      if(hasData) {
++        try {
++          Files.delete(dimensionsPath);
++          LOGGER.info("Deleted world data at {}", dimensionsPath);
++        } catch (IOException e) {
++          LOGGER.error("Failed to delete world data at {}", dimensionsPath, e);
++        }
++      }
++    }
+ 
+     public String getLocalIp() {
+         return this.localIp;
 @@ -1892,6 +_,12 @@
      // Paper start - per world respawn data
      public void updateEffectiveRespawnData() {

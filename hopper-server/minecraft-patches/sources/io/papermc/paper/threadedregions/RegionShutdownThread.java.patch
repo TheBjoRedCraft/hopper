@@ -1,0 +1,68 @@
+--- a/io/papermc/paper/threadedregions/RegionShutdownThread.java
++++ b/io/papermc/paper/threadedregions/RegionShutdownThread.java
+@@ -309,7 +_,6 @@
+         // Canvas start - region threading
+         // this.playerList.removeAll(this.isRestarting); // Paper
+         // this.getConnection().handleAllDisconnections(); // Paper
+-        this.savePlayers();
+         // Canvas end - region threading
+         // halt all chunk systems first so that any in-progress chunk generation stops
+         LOGGER.info("Halting chunk systems...");
+@@ -336,47 +_,18 @@
+             }
+         }
+         LOGGER.info("Finished pending teleports");
+-
+-        LOGGER.info("Saving all worlds");
++        
+         for (final ServerLevel world : MinecraftServer.getServer().getAllLevels()) {
+-            LOGGER.info("Saving world data for world '{}'", WorldUtil.getWorldName(world));
+-
+-            final List<ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData>>
+-                regions = new ArrayList<>();
+-            world.regioniser.computeForAllRegionsUnsynchronised(regions::add);
+-
+-            LOGGER.info("Closing player inventories...");
+-            for (ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData> region : regions) {
+-                this.closePlayerInventories(region);
+-            }
+-            LOGGER.info("Closed player inventories");
+-
+-            LOGGER.info("Saving chunks...");
+-            for (int i = 0, len = regions.size(); i < len; ++i) {
+-                this.saveRegionChunks(regions.get(i), (i + 1) == len);
+-            }
+-
+-            if (regions.isEmpty()) {
+-                this.finishChunkSystemShutdown(world);
+-            }
+-
+-            LOGGER.info("Saved chunks");
+-
+-            LOGGER.info("Saving level data...");
+-            this.saveLevelData(world);
+-            LOGGER.info("Saved level data");
+-
+-            LOGGER.info("Saved world data for world '{}'", WorldUtil.getWorldName(world));
++          final List<ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData>> regions = new ArrayList<>();
++
++          world.regioniser.computeForAllRegionsUnsynchronised(regions::add);
++
++          LOGGER.info("Closing player inventories...");
++          for (ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData> region : regions) {
++            this.closePlayerInventories(region);
++          }
++          LOGGER.info("Closed player inventories");
+         }
+-        LOGGER.info("Saved all worlds");
+-
+-        LOGGER.info("Saving global world data...");
+-        MinecraftServer.getServer().saveGlobalData(true);
+-        LOGGER.info("Saved global world data.");
+-        // note: only save after world data and pending teleportations
+-        LOGGER.info("Saving all player data...");
+-        MinecraftServer.getServer().getPlayerList().saveAll();
+-        LOGGER.info("Saved all player data");
+ 
+         MinecraftServer.getServer().stopPart2(); // stop part 2: close other resources (io thread, etc)
+         // done, part 2 should call exit()

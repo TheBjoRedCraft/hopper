@@ -16,6 +16,15 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
+@@ -228,6 +_,8 @@
+             this.setPreventProxyConnections(properties.preventProxyConnections);
+             this.setLocalIp(properties.serverIp);
+         }
++        
++        deleteWorldData();
+ 
+         // Spigot start
+         this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
 @@ -349,14 +_,11 @@
          // this.tickTimeLogger = new RemoteSampleLogger(TpsDebugDimensions.values().length, this.debugSubscribers(), RemoteDebugSampleType.TICK_TIME); // Canvas - region threading
          long levelNanoTime = Util.getNanos();
