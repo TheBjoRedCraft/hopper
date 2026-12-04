@@ -1,11 +1,11 @@
-From 0a08165abc1f580153cf085b133b2dd031c359ed Mon Sep 17 00:00:00 2001
+From 6b747dacb9eaa987cbaee644307299a97e88b84e Mon Sep 17 00:00:00 2001
 From: File <noreply+automated@papermc.io>
 Date: Sun, 20 Apr 1997 14:37:42 +0100
 Subject: [PATCH] hopper paperApi File Patches
 
 
 diff --git a/src/main/java/org/bukkit/WorldCreator.java b/src/main/java/org/bukkit/WorldCreator.java
-index 6fb3c2fa739f09f60d94de48716e6a6bb0658e51..4aafc0d93e979abd64e98483ae18d254377fd859 100644
+index 6fb3c2fa739f09f60d94de48716e6a6bb0658e51..92083e1ac5e25d9333549b46466851030f28275d 100644
 --- a/src/main/java/org/bukkit/WorldCreator.java
 +++ b/src/main/java/org/bukkit/WorldCreator.java
 @@ -1,6 +1,7 @@
@@ -25,13 +25,18 @@ index 6fb3c2fa739f09f60d94de48716e6a6bb0658e51..4aafc0d93e979abd64e98483ae18d254
  
      private @Nullable Position spawnPositionOverride;
      private @Nullable Float spawnYawOverride;
-@@ -42,8 +45,17 @@ public class WorldCreator {
+@@ -42,8 +45,22 @@ public class WorldCreator {
      public WorldCreator(@NotNull String name) {
          this(name, null);
      }
 +    
 +    public WorldCreator withHopperData(HopperInstanceData data) {
 +        this.hopperData = data;
++        return this;
++    }
++    
++    public WorldCreator withTemplate(String templateName) {
++        this.hopperData.withTemplate(templateName);
 +        return this;
 +    }
 +

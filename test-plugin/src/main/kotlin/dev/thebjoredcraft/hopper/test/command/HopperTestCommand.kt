@@ -1,5 +1,6 @@
 package dev.thebjoredcraft.hopper.test.command
 
+import com.mojang.brigadier.arguments.StringArgumentType
 import dev.thebjoredcraft.hopper.HopperInstanceManager
 import dev.thebjoredcraft.hopper.test.plugin
 import dev.thebjoredcraft.hopper.api.type.HopperInstanceType
@@ -24,7 +25,6 @@ object HopperTestCommand {
                     context.source.sender.sendMessage("Created hopper instance and world $name")
                 }
                 1
-            }
-            .build())
+            }.build())
     }
 }
