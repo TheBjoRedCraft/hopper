@@ -24,7 +24,7 @@ public class HopperInstanceManager {
   }
   
   public HopperInstanceData createInstance(World world, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated) {
-    HopperInstanceData instance = new HopperInstanceData(world.getKey(), type, isFallback, fallbackPriority, isolated);
+    HopperInstanceData instance = new HopperInstanceData(world.getKey(), type, isFallback, fallbackPriority, isolated, false);
     instances.put(world.getKey(), instance);
     return instance;
   }
@@ -47,6 +47,10 @@ public class HopperInstanceManager {
   
   public static HopperInstanceData getCurrentInstance(ServerPlayer player) {
     return HopperInstanceManager.getInstance().getInstances().get(player.level().getWorld().getKey());
+  }
+  
+  public static HopperInstanceData byLevel(ServerLevel level) {
+    return HopperInstanceManager.getInstance().getInstances().get(level.getWorld().getKey());
   }
   
   public static boolean canSee(Player player, Player target) {
@@ -76,7 +80,7 @@ public class HopperInstanceManager {
       return;
     }
     
-    instances.put(level.getWorld().getKey(), new HopperInstanceData(level.getWorld().getKey(), HopperInstanceType.PUBLIC, true, 0, true));
+    instances.put(level.getWorld().getKey(), new HopperInstanceData(level.getWorld().getKey(), HopperInstanceType.PUBLIC, true, 0, true, false));
   }
   
   public void unregisterInstance(ServerLevel level) {

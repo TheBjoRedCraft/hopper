@@ -18,12 +18,15 @@ public class HopperInstanceData {
   private final int fallbackPriority;
   private final boolean isolated;
   
-  public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated) {
+  private final boolean keepInMemory;
+  
+  public HopperInstanceData(NamespacedKey levelKey, HopperInstanceType type, boolean isFallback, int fallbackPriority, boolean isolated, boolean keepInMemory) {
     this.levelKey = levelKey;
     this.type = type;
     this.fallbackInstance = isFallback;
     this.fallbackPriority = fallbackPriority;
     this.isolated = isolated;
+    this.keepInMemory = keepInMemory;
   }
   
   public boolean assignPlayer(UUID playerUuid) {
@@ -67,6 +70,10 @@ public class HopperInstanceData {
   }
 
   public static HopperInstanceData DEFAULT = new HopperInstanceData(
-      new NamespacedKey("hopper", "default"), HopperInstanceType.PUBLIC, true, 0, true
+      new NamespacedKey("hopper", "default"), HopperInstanceType.PUBLIC, true, 0, true, false
   );
+
+  public boolean isKeepInMemory() {
+    return keepInMemory;
+  }
 }
