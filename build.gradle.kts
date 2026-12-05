@@ -4,7 +4,7 @@ import xyz.jpenilla.resourcefactory.paper.PaperPluginYaml
 
 plugins {
     java
-    id("io.canvasmc.weaver.patcher") version "2.5.4-SNAPSHOT"
+    id("io.canvasmc.weaver.patcher") version "2.5.+"
     id("xyz.jpenilla.resource-factory-paper-convention") version "1.3.1" apply false
 }
 
