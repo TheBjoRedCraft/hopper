@@ -135,7 +135,7 @@ jobs:
 
           echo "ORIGINAL_WEAVER=$LOCAL_WEAVER" >> "$GITHUB_ENV"
 
-          if [ "$LOCAL_WEAVER" = "2.5.4-SNAPSHOT" ]; then
+          if [ "$LOCAL_WEAVER" = "2.5.+" ]; then
             echo "RESTORE_WEAVER=true" >> "$GITHUB_ENV"
           else
             echo "RESTORE_WEAVER=false" >> "$GITHUB_ENV"
