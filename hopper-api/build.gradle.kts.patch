@@ -22,10 +22,17 @@
          }
      }
  }
-@@ -164,32 +_,34 @@
-             suppressPomMetadataWarningsFor(it)
-         }
-         from(components["java"])
+@@ -157,42 +_,6 @@
+     }
+ }
+ 
+-configure<PublishingExtension> {
+-    publications.create<MavenPublication>("maven") {
+-        // For Brigadier API
+-        outgoingVariants.forEach {
+-            suppressPomMetadataWarningsFor(it)
+-        }
+-        from(components["java"])
 -        // Canvas start - add more info to the publication
 -        pom {
 -            name.set("canvas-api")
@@ -52,34 +59,23 @@
 -            }
 -        }
 -        // Canvas end - add more info to the publication
-+        // hopper start - remove more info from the publication
-+//        // Canvas start - add more info to the publication
-+//        pom {
-+//            name.set("canvas-api")
-+//            description.set("API bundle for the Canvas Minecraft server software")
-+//            url.set("https://github.com/CraftCanvasMC/Canvas")
-+//            licenses {
-+//                license {
-+//                    name.set("GPL-3.0")
-+//                    url.set("https://github.com/CraftCanvasMC/Canvas/blob/HEAD/LICENSE")
-+//                    distribution.set("repo")
-+//                }
-+//            }
-+//            developers {
-+//                developer {
-+//                    id.set("canvas-team")
-+//                    name.set("Canvas Team")
-+//                    organization.set("CanvasMC")
-+//                    organizationUrl.set("https://canvasmc.io")
-+//                    roles.add("developer")
-+//                }
-+//            }
-+//            scm {
-+//                url.set("https://github.com/CraftCanvasMC/Canvas")
-+//            }
-+//        }
-+//        // Canvas end - add more info to the publication
-+        // hopper end - remove more info from the publication
-     }
+-    }
+-}
+-
+ abstract class GenerateApiVersioningFile : DefaultTask() {
+     @get:OutputFile
+     abstract val outputFile: RegularFileProperty
+@@ -300,3 +_,13 @@
+ tasks.check {
+     dependsOn(scanJarForBadCalls)
  }
- 
++
++publishing {
++    publications {
++        create<MavenPublication>("maven") {
++            artifactId = project.name
++            version = project.version.toString()
++            from(components["java"])
++        }
++    }
++}
