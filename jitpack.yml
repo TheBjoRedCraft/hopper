@@ -1,3 +1,3 @@
 install:
   - ./gradlew applyAllPatches
-  - ./gradlew build -x test
+  - ./gradlew build :hopper-api:publishToMavenLocal
