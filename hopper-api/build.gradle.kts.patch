@@ -65,10 +65,11 @@
  abstract class GenerateApiVersioningFile : DefaultTask() {
      @get:OutputFile
      abstract val outputFile: RegularFileProperty
-@@ -300,3 +_,13 @@
+@@ -299,4 +_,14 @@
+ }
  tasks.check {
      dependsOn(scanJarForBadCalls)
- }
++}
 +
 +publishing {
 +    publications {
@@ -78,4 +79,4 @@
 +            from(components["java"])
 +        }
 +    }
-+}
+ }
