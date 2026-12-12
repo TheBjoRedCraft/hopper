@@ -1,5 +1,39 @@
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
+@@ -24,6 +_,11 @@
+ import java.util.function.UnaryOperator;
+ import java.util.stream.Collectors;
+ import java.util.stream.Stream;
++import net.kyori.adventure.key.Key;
++import net.kyori.adventure.sound.Sound;
++import net.kyori.adventure.sound.Sound.Emitter;
++import net.kyori.adventure.sound.Sound.Source;
++import net.kyori.adventure.text.format.NamedTextColor;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.SharedConstants;
+ import net.minecraft.commands.execution.ExecutionContext;
+@@ -407,6 +_,9 @@
+                 }
+             }
+ 
++            sender.getBukkitSender().playSound(Sound.sound(Key.key("minecraft:entity.villager.no"), Source.MASTER, 1f, 1f), Emitter.self());
++            sender.getBukkitSender().sendActionBar(net.kyori.adventure.text.Component.text("Failed to execute command",
++                NamedTextColor.RED));
+             sender.sendFailure(Component.translatable("command.failed").withStyle(s -> s.withHoverEvent(new HoverEvent.ShowText(hover))));
+             if (SharedConstants.DEBUG_VERBOSE_COMMAND_ERRORS || SharedConstants.IS_RUNNING_IN_IDE) {
+                 sender.sendFailure(Component.literal(Util.describeError(e)));
+@@ -453,7 +_,10 @@
+             org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(sender, commandString, org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : builder.build());
+             org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
+             if (event.message() != null) {
+-                sender.sendFailure(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.message()), false);
++              sender.sendFailure(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.message()), false);
++              sender.getBukkitSender().playSound(Sound.sound(Key.key("minecraft:entity.villager.no"), Source.MASTER, 1f, 1f), Emitter.self());
++              sender.getBukkitSender().sendActionBar(net.kyori.adventure.text.Component.text("This command does not exist",
++                  NamedTextColor.RED));
+                 // Paper end - Add UnknownCommandEvent
+             }
+ 
 @@ -465,9 +_,15 @@
          ExecutionContext<CommandSourceStack> currentContext = CURRENT_EXECUTION_CONTEXT.get();
          boolean isTopContext = currentContext == null;
